@@ -1,0 +1,46 @@
+name: Build
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # Shared logic, tested on Linux (fast and cheap).
+  core-tests:
+    runs-on: ubuntu-latest
+    container: swift:6.1
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test Core package
+        run: swift test --package-path Packages/Core
+
+  # iPhone + Watch apps, built for the simulator without signing.
+  apps:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+      - name: Show Xcode version
+        run: xcodebuild -version
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Generate project
+        run: xcodegen generate
+      - name: Build watch app
+        run: |
+          xcodebuild build \
+            -project AgenticWatch.xcodeproj \
+            -scheme WatchApp \
+            -destination 'generic/platform=watchOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO
+      - name: Build iPhone app (embeds watch app)
+        run: |
+          xcodebuild build \
+            -project AgenticWatch.xcodeproj \
+            -scheme PhoneApp \
+            -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO
