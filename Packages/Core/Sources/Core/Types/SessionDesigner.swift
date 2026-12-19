@@ -112,7 +112,7 @@ public enum SessionDesigner {
             return Outcome(resultText: "Fix these and call the tool again: " + problems.joined(separator: "; "), isError: true)
         }
 
-        let slug = p.name.lowercased().filter { $0.isLetter || $0.isNumber || $0 == " " }.split(separator: " ").joined(separator: "-")
+        let slug = String(p.name.lowercased().map { $0.isLetter || $0.isNumber ? $0 : " " }).split(separator: " ").joined(separator: "-")
         let type = SessionType(
             id: "custom-\(slug)-\(UUID().uuidString.prefix(6))", name: p.name,
             symbol: symbols.contains(p.symbol) ? p.symbol : p.base.symbol,
