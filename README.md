@@ -40,7 +40,7 @@ Run the Core tests without Xcode:
 swift test --package-path Packages/Core
 ```
 
-To install on your own iPhone and watch, see [docs/setup.md](docs/setup.md).
+To install on your own iPhone and watch (a free Apple Account is enough), see [docs/setup.md](docs/setup.md).
 
 ## Roadmap
 

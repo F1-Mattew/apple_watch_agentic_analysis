@@ -46,7 +46,6 @@ targets:
       path: Config/Phone/PhoneApp.entitlements
       properties:
         com.apple.developer.healthkit: true
-        com.apple.developer.healthkit.access: []
     settings:
       base:
         PRODUCT_NAME: AgenticWatch
@@ -78,7 +77,6 @@ targets:
       path: Config/Watch/WatchApp.entitlements
       properties:
         com.apple.developer.healthkit: true
-        com.apple.developer.healthkit.access: []
     settings:
       base:
         PRODUCT_NAME: AgenticWatch Watch App
