@@ -1,41 +1,51 @@
 import SwiftUI
 import Core
 
-/// API key, server and model for the agent.
+/// Provider, key, server and model for the agent.
 struct AgentSettingsView: View {
+    @State private var settings = AgentConfig.settings
     @State private var apiKey = AgentConfig.apiKey ?? ""
-    @State private var baseURL = AgentConfig.settings.baseURL
-    @State private var model = AgentConfig.settings.model
+
+    private var provider: AgentProvider { AgentProvider.with(id: settings.provider) }
 
     var body: some View {
         Form {
             Section {
-                SecureField("sk-ant-…", text: $apiKey)
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
-                Link("Get a key at console.anthropic.com", destination: URL(string: "https://console.anthropic.com/settings/keys")!)
-            } header: {
-                Text("Anthropic API key")
+                Picker("Provider", selection: providerBinding) {
+                    ForEach(AgentProvider.all) { Text($0.name).tag($0.id) }
+                }
             } footer: {
-                Text("Stored in this iPhone's Keychain only. Usage is billed to your Anthropic account.")
+                Text(provider.note)
+            }
+
+            if let keyURL = provider.keyURL.flatMap(URL.init(string:)) {
+                Section {
+                    SecureField("API key", text: $apiKey)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                    Link("Get a key", destination: keyURL)
+                } header: {
+                    Text("API key")
+                } footer: {
+                    Text("Stored in this iPhone's Keychain only.")
+                }
             }
 
             Section {
-                TextField("Server", text: $baseURL)
+                TextField("Server", text: $settings.baseURL)
                     .keyboardType(.URL)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
-                TextField("Model", text: $model)
+                TextField("Model", text: $settings.model)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
-                Button("Reset to defaults") {
-                    baseURL = Agent.defaultBaseURL
-                    model = Agent.defaultModel
-                }
+                Button("Reset to defaults") { settings = provider.settings }
             } header: {
                 Text("Server")
             } footer: {
-                Text("Any server speaking the Anthropic Messages API works, for example one on your local network. On api.anthropic.com, a declined request is retried on another model automatically.")
+                Text(settings.usesAnthropicAPI
+                     ? "A declined request is retried on another model automatically."
+                     : "Change the model if the provider renamed it.")
             }
 
             Section {
@@ -49,10 +59,25 @@ struct AgentSettingsView: View {
         .onDisappear(perform: save)
     }
 
+    /// Switching provider saves the current key and loads the other one.
+    private var providerBinding: Binding<String> {
+        Binding(
+            get: { settings.provider },
+            set: { id in
+                save()
+                settings = AgentProvider.with(id: id).settings
+                apiKey = AgentConfig.apiKey(for: id) ?? ""
+            }
+        )
+    }
+
     private func save() {
-        AgentConfig.apiKey = apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
-        AgentConfig.settings = Agent.Settings(
-            baseURL: baseURL.trimmingCharacters(in: .whitespaces).isEmpty ? Agent.defaultBaseURL : baseURL.trimmingCharacters(in: .whitespaces),
-            model: model.trimmingCharacters(in: .whitespaces).isEmpty ? Agent.defaultModel : model.trimmingCharacters(in: .whitespaces))
+        AgentConfig.setAPIKey(apiKey.trimmingCharacters(in: .whitespacesAndNewlines), for: settings.provider)
+        var s = settings
+        s.baseURL = s.baseURL.trimmingCharacters(in: .whitespaces)
+        s.model = s.model.trimmingCharacters(in: .whitespaces)
+        if s.baseURL.isEmpty { s.baseURL = provider.settings.baseURL }
+        if s.model.isEmpty { s.model = provider.settings.model }
+        AgentConfig.settings = s
     }
 }

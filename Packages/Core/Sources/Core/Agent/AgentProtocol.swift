@@ -122,59 +122,114 @@ public enum Agent {
 
     // MARK: Request
 
+    /// Wire format of the server.
+    public enum Format: String, Codable, Sendable {
+        /// Anthropic Messages API (Claude, Ollama).
+        case anthropic
+        /// OpenAI chat completions (Gemini, Groq and most free APIs).
+        case openAI
+    }
+
     public struct Settings: Codable, Equatable, Sendable {
+        public var provider: String
         public var baseURL: String
         public var model: String
+        public var format: Format
 
-        public init(baseURL: String = Agent.defaultBaseURL, model: String = Agent.defaultModel) {
+        public init(provider: String = "claude", baseURL: String = Agent.defaultBaseURL,
+                    model: String = Agent.defaultModel, format: Format = .anthropic) {
+            self.provider = provider
             self.baseURL = baseURL
             self.model = model
+            self.format = format
+        }
+
+        // Settings saved before providers existed are Claude ones.
+        public init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            baseURL = try c.decode(String.self, forKey: .baseURL)
+            model = try c.decode(String.self, forKey: .model)
+            format = try c.decodeIfPresent(Format.self, forKey: .format) ?? .anthropic
+            provider = try c.decodeIfPresent(String.self, forKey: .provider) ?? "claude"
         }
 
         /// Server-side fallbacks only exist on the Anthropic API.
         public var usesAnthropicAPI: Bool { baseURL.hasPrefix(Agent.defaultBaseURL) }
+
+        public var endpoint: String {
+            let base = baseURL.hasSuffix("/") ? String(baseURL.dropLast()) : baseURL
+            return base + (format == .anthropic ? "/v1/messages" : "/chat/completions")
+        }
     }
 
     public static func headers(apiKey: String, settings: Settings) -> [String: String] {
-        var h = [
-            "content-type": "application/json",
-            "x-api-key": apiKey,
-            "anthropic-version": apiVersion,
-        ]
-        if settings.usesAnthropicAPI { h["anthropic-beta"] = fallbackBeta }
+        var h = ["content-type": "application/json"]
+        switch settings.format {
+        case .anthropic:
+            h["x-api-key"] = apiKey
+            h["anthropic-version"] = apiVersion
+            if settings.usesAnthropicAPI { h["anthropic-beta"] = fallbackBeta }
+        case .openAI:
+            h["authorization"] = "Bearer \(apiKey)"
+        }
         return h
     }
 
     public static func requestBody(messages: [JSONValue], settings: Settings) throws -> Data {
-        var body: [String: JSONValue] = [
-            "model": .string(settings.model),
-            "max_tokens": 16000,
-            "system": .string(systemPrompt),
-            "tools": [tool],
-            "messages": .array(messages),
-        ]
-        // Anthropic-only options. Local servers (Ollama, llama.cpp) get the plain request.
-        if settings.usesAnthropicAPI {
-            body["system"] = [["type": "text", "text": .string(systemPrompt), "cache_control": ["type": "ephemeral"]]]
-            body["tool_choice"] = ["type": "auto"]
-            body["output_config"] = ["effort": "medium"]
-            body["fallbacks"] = "default"
+        var body: [String: JSONValue]
+        switch settings.format {
+        case .anthropic:
+            body = [
+                "model": .string(settings.model),
+                "max_tokens": 16000,
+                "system": .string(systemPrompt),
+                "tools": [tool],
+                "messages": .array(messages),
+            ]
+            // Anthropic-only options. Local servers (Ollama, llama.cpp) get the plain request.
+            if settings.usesAnthropicAPI {
+                body["system"] = [["type": "text", "text": .string(systemPrompt), "cache_control": ["type": "ephemeral"]]]
+                body["tool_choice"] = ["type": "auto"]
+                body["output_config"] = ["effort": "medium"]
+                body["fallbacks"] = "default"
+            }
+        case .openAI:
+            let function: JSONValue = [
+                "name": tool["name"] ?? .null,
+                "description": tool["description"] ?? .null,
+                "parameters": tool["input_schema"] ?? .null,
+            ]
+            body = [
+                "model": .string(settings.model),
+                "max_tokens": 8000,
+                "messages": .array([["role": "system", "content": .string(systemPrompt)]] + messages),
+                "tools": [["type": "function", "function": function]],
+                "tool_choice": "auto",
+            ]
         }
         return try JSONEncoder().encode(JSONValue.object(body))
     }
 
     // MARK: Messages
 
+    /// Same shape in both formats.
     public static func userText(_ text: String) -> JSONValue {
-        ["role": "user", "content": [["type": "text", "text": .string(text)]]]
+        ["role": "user", "content": .string(text)]
     }
 
-    /// All results of one assistant turn go back in a single user message.
-    public static func toolResults(_ results: [(id: String, text: String, isError: Bool)]) -> JSONValue {
-        ["role": "user", "content": .array(results.map { r in [
-            "type": "tool_result", "tool_use_id": .string(r.id),
-            "content": .string(r.text), "is_error": .bool(r.isError),
-        ] })]
+    /// Anthropic: one user message with all results. OpenAI: one "tool" message per result.
+    public static func toolResults(_ results: [(id: String, text: String, isError: Bool)], format: Format) -> [JSONValue] {
+        switch format {
+        case .anthropic:
+            return [["role": "user", "content": .array(results.map { r in [
+                "type": "tool_result", "tool_use_id": .string(r.id),
+                "content": .string(r.text), "is_error": .bool(r.isError),
+            ] })]]
+        case .openAI:
+            return results.map { r in
+                ["role": "tool", "tool_call_id": .string(r.id), "content": .string(r.isError ? "Error: \(r.text)" : r.text)]
+            }
+        }
     }
 
     // MARK: Response
@@ -193,12 +248,20 @@ public enum Agent {
         case badResponse
     }
 
-    public static func parse(_ data: Data, status: Int) throws -> Reply {
+    public static func parse(_ data: Data, status: Int, format: Format = .anthropic) throws -> Reply {
         let json = try? JSONDecoder().decode(JSONValue.self, from: data)
         guard (200..<300).contains(status) else {
-            throw APIError.http(status: status, type: json?["error"]?["type"]?.string, message: json?["error"]?["message"]?.string)
+            // Gemini wraps errors in an array.
+            let error = json?["error"] ?? json?.array?.first?["error"]
+            let type = error?["type"]?.string ?? error?["status"]?.string
+            throw APIError.http(status: status, type: type, message: error?["message"]?.string)
         }
-        guard let json, let content = json["content"]?.array else { throw APIError.badResponse }
+        guard let json else { throw APIError.badResponse }
+        return format == .anthropic ? try parseAnthropic(json) : try parseOpenAI(json)
+    }
+
+    private static func parseAnthropic(_ json: JSONValue) throws -> Reply {
+        guard let content = json["content"]?.array else { throw APIError.badResponse }
         let stop = json["stop_reason"]?.string
         if stop == "refusal" { throw APIError.refusal }
 
@@ -216,6 +279,20 @@ public enum Agent {
         }
         return Reply(message: ["role": "assistant", "content": .array(content)],
                      text: text.joined(separator: "\n"), toolCalls: calls, stopReason: stop)
+    }
+
+    private static func parseOpenAI(_ json: JSONValue) throws -> Reply {
+        guard let choice = json["choices"]?.array?.first, let message = choice["message"] else { throw APIError.badResponse }
+        var calls: [(id: String, input: JSONValue)] = []
+        for call in message["tool_calls"]?.array ?? [] {
+            guard let id = call["id"]?.string, call["function"]?["name"]?.string == toolName else { continue }
+            // Arguments arrive as a JSON string. A broken one is sent back as an invalid card.
+            let raw = call["function"]?["arguments"]?.string ?? "{}"
+            let input = (try? JSONDecoder().decode(JSONValue.self, from: Data(raw.utf8))) ?? .string(raw)
+            calls.append((id, input))
+        }
+        return Reply(message: message, text: message["content"]?.string ?? "",
+                     toolCalls: calls, stopReason: choice["finish_reason"]?.string)
     }
 
     // MARK: Results sent back to the model

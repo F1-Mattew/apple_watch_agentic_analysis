@@ -21,7 +21,7 @@ struct ChatView: View {
                 ContentUnavailableView {
                     Label("No API key", systemImage: "key")
                 } description: {
-                    Text("The agent uses your own Anthropic API key. It stays in this iPhone's Keychain.")
+                    Text("Pick a provider and add your key. Gemini and Groq have free keys. The key stays in this iPhone's Keychain.")
                 } actions: {
                     NavigationLink("Open agent settings") { AgentSettingsView() }
                 }

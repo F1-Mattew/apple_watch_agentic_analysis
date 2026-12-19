@@ -5,10 +5,16 @@ import Core
 enum AgentConfig {
     private static let settingsKey = "agent.settings"
 
-    static var apiKey: String? {
-        get { KeychainStore.read("apiKey") }
-        set { KeychainStore.save(newValue ?? "", for: "apiKey") }
+    /// One key per provider. Claude keeps the key saved before providers existed.
+    static func apiKey(for provider: String) -> String? {
+        KeychainStore.read(provider == "claude" ? "apiKey" : "apiKey.\(provider)")
     }
+
+    static func setAPIKey(_ key: String, for provider: String) {
+        KeychainStore.save(key, for: provider == "claude" ? "apiKey" : "apiKey.\(provider)")
+    }
+
+    static var apiKey: String? { apiKey(for: settings.provider) }
 
     static var settings: Agent.Settings {
         get {
@@ -19,9 +25,9 @@ enum AgentConfig {
         set { UserDefaults.standard.set(try? JSONEncoder().encode(newValue), forKey: settingsKey) }
     }
 
-    /// A key is needed only for the Anthropic API. Local servers accept anything.
+    /// Local servers need no key.
     static var isReady: Bool {
-        !settings.usesAnthropicAPI || apiKey?.isEmpty == false
+        AgentProvider.with(id: settings.provider).keyURL == nil || apiKey?.isEmpty == false
     }
 
     /// Cards kept from the agent, in Documents/Cards.
@@ -36,8 +42,7 @@ struct AgentClient {
     var settings: Agent.Settings
 
     func send(_ messages: [JSONValue]) async throws -> Agent.Reply {
-        let base = settings.baseURL.hasSuffix("/") ? String(settings.baseURL.dropLast()) : settings.baseURL
-        guard let url = URL(string: base + "/v1/messages") else { throw Agent.APIError.badResponse }
+        guard let url = URL(string: settings.endpoint) else { throw Agent.APIError.badResponse }
         var request = URLRequest(url: url, timeoutInterval: 180)
         request.httpMethod = "POST"
         request.httpBody = try Agent.requestBody(messages: messages, settings: settings)
@@ -55,7 +60,7 @@ struct AgentClient {
                 try await Task.sleep(for: .seconds(min(wait, 20)))
                 continue
             }
-            return try Agent.parse(data, status: status)
+            return try Agent.parse(data, status: status, format: settings.format)
         }
         throw Agent.APIError.badResponse
     }

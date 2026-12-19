@@ -112,3 +112,47 @@ private func object(_ data: Data) throws -> JSONValue {
     try cards.remove(id: "user-a", activity: .football)
     #expect(cards.load(.football).isEmpty)
 }
+
+@Test func openAIFormat() throws {
+    let settings = AgentProvider.groq.settings
+    #expect(settings.endpoint == "https://api.groq.com/openai/v1/chat/completions")
+    #expect(Agent.headers(apiKey: "k", settings: settings)["authorization"] == "Bearer k")
+
+    let body = try object(Agent.requestBody(messages: [Agent.userText("hi")], settings: settings))
+    let messages = try #require(body["messages"]?.array)
+    #expect(messages.first?["role"]?.string == "system")
+    #expect(messages.count == 2)
+    #expect(body["tools"]?.array?.first?["function"]?["name"]?.string == Agent.toolName)
+    #expect(body["tools"]?.array?.first?["function"]?["parameters"]?["type"]?.string == "object")
+
+    let results = Agent.toolResults([("a", "3 events", false), ("b", "bad", true)], format: .openAI)
+    #expect(results.count == 2)
+    #expect(results[1]["content"]?.string == "Error: bad")
+    #expect(Agent.toolResults([("a", "x", false), ("b", "y", false)], format: .anthropic).count == 1)
+}
+
+@Test func parseOpenAIToolCall() throws {
+    let response = #"""
+    {"choices":[{"finish_reason":"tool_calls","message":{"role":"assistant","content":null,
+     "tool_calls":[{"id":"call_1","type":"function","function":{"name":"propose_card",
+     "arguments":"{"title":"Top speed","steps":[{"primitive":"signal","params":{"name":"gps.speed"}},{"primitive":"max"}],"display":{"type":"number","title":"Top speed","unit":"km/h","scale":3.6}}"}}]}}]}
+    """#
+    let reply = try Agent.parse(Data(response.utf8), status: 200, format: .openAI)
+    #expect(reply.toolCalls.count == 1)
+    #expect(reply.stopReason == "tool_calls")
+    let outcome = Agent.run(toolInput: reply.toolCalls[0].input, on: footballSession())
+    #expect(!outcome.isError, "\(outcome.resultText)")
+    #expect(outcome.value == .number(7))
+
+    let err = #"[{"error":{"code":429,"message":"Quota exceeded","status":"RESOURCE_EXHAUSTED"}}]"#
+    #expect(throws: Agent.APIError.http(status: 429, type: "RESOURCE_EXHAUSTED", message: "Quota exceeded")) {
+        try Agent.parse(Data(err.utf8), status: 429, format: .openAI)
+    }
+}
+
+@Test func oldSettingsDecode() throws {
+    let old = #"{"baseURL":"https://api.anthropic.com","model":"claude-sonnet-5-5"}"#
+    let s = try JSONDecoder().decode(Agent.Settings.self, from: Data(old.utf8))
+    #expect(s.format == .anthropic && s.provider == "claude")
+}
+

@@ -26,6 +26,20 @@ Linux) and `Apps/Phone/Agent` (Keychain, HTTP, chat UI).
 | Model | `claude-sonnet-5-5` |
 | API key | yours, stored in the Keychain |
 
+### Providers
+
+Settings > Agent > Provider. Each one keeps its own key.
+
+| Provider | Cost | Key |
+|---|---|---|
+| Claude | paid per use, best cards | [console.anthropic.com](https://console.anthropic.com/settings/keys) |
+| Gemini | free daily quota | [aistudio.google.com](https://aistudio.google.com/apikey) |
+| Groq | free, about 100 questions a day | [console.groq.com](https://console.groq.com/keys) |
+| Ollama | free, on your Mac | none |
+
+Gemini and Groq use the OpenAI chat format; the app converts. Free tiers and model
+names change often: if a request fails, check the model name in Settings > Agent.
+
 ### Free option: a model on your Mac (Ollama)
 
 No API key, nothing leaves your network. Works only when the iPhone is on the same
