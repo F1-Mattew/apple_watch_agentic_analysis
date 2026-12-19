@@ -47,8 +47,10 @@ struct ReportView: View {
         .task { await load() }
     }
 
+    /// The session type's cards (or the activity's defaults), then the ones kept from the agent.
     private var specs: [AnalysisSpec] {
-        DefaultCards.cards(forSession: session.plan.activity) + AgentConfig.userCards.load(session.plan.activity)
+        let typeCards = session.sessionType.flatMap { SessionTypeLibrary.shared.type(id: $0.id)?.cards }
+        return (typeCards ?? DefaultCards.cards(forSession: session.plan.activity)) + AgentConfig.userCards.load(session.plan.activity)
     }
 
     private func load() async {

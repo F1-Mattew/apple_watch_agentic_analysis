@@ -60,7 +60,7 @@ public enum Agent {
     /// What the agent learns about a session. Summary only, never samples.
     public static func sessionSummary(_ m: SessionManifest) -> String {
         var lines = [
-            "Activity: \(m.plan.activity.title)",
+            "Activity: " + (m.sessionType.map { "\($0.name) (\(m.plan.activity.title))" } ?? m.plan.activity.title),
             "Duration: \(Int((m.duration ?? 0) / 60)) min",
             "Capture mode: \(m.plan.mode.title)",
             "Field calibration: \(m.calibration?.isComplete == true ? "yes" : "no")",

@@ -41,11 +41,12 @@ struct AgentClient {
     var apiKey: String
     var settings: Agent.Settings
 
-    func send(_ messages: [JSONValue]) async throws -> Agent.Reply {
+    func send(_ messages: [JSONValue], system: String = Agent.systemPrompt,
+              tool: JSONValue = Agent.tool, toolName: String = Agent.toolName) async throws -> Agent.Reply {
         guard let url = URL(string: settings.endpoint) else { throw Agent.APIError.badResponse }
         var request = URLRequest(url: url, timeoutInterval: 180)
         request.httpMethod = "POST"
-        request.httpBody = try Agent.requestBody(messages: messages, settings: settings)
+        request.httpBody = try Agent.requestBody(messages: messages, settings: settings, system: system, tool: tool)
         for (k, v) in Agent.headers(apiKey: apiKey, settings: settings) {
             request.setValue(v, forHTTPHeaderField: k)
         }
@@ -60,7 +61,7 @@ struct AgentClient {
                 try await Task.sleep(for: .seconds(min(wait, 20)))
                 continue
             }
-            return try Agent.parse(data, status: status, format: settings.format)
+            return try Agent.parse(data, status: status, format: settings.format, toolName: toolName)
         }
         throw Agent.APIError.badResponse
     }

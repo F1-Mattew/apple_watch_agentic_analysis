@@ -67,3 +67,8 @@ public struct SessionTypeFile: Sendable {
         try JSONEncoder().encode(types).write(to: url, options: .atomic)
     }
 }
+
+public extension SessionManifest {
+    /// Custom type name, else the activity.
+    var displayName: String { sessionType?.name ?? plan.activity.title }
+}

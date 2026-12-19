@@ -98,7 +98,9 @@ public enum SessionDesigner {
         let data = SampleSession.make(activity: p.base, gps: p.gps)
         var specs: [AnalysisSpec] = []
         for card in p.cards {
-            let spec = card.spec(for: p.base)
+            var spec = card.spec(for: p.base)
+            // Part of the type, not a card kept from a chat.
+            spec.id = "type-" + spec.id.dropFirst("user-".count)
             do {
                 _ = try AnalysisEngine.run(spec, on: data)
                 specs.append(spec)

@@ -29,6 +29,11 @@ struct PhoneHomeView: View {
             .navigationTitle("Sessions")
             .toolbar {
                 NavigationLink {
+                    SessionTypesView()
+                } label: {
+                    Image(systemName: "square.stack.3d.up")
+                }
+                NavigationLink {
                     SettingsView()
                 } label: {
                     Image(systemName: "gearshape")
@@ -47,7 +52,7 @@ private struct SessionRow: View {
         HStack {
             Label {
                 VStack(alignment: .leading) {
-                    Text(session.plan.activity.title)
+                    Text(session.displayName)
                     Text(session.startDate.formatted(date: .abbreviated, time: .shortened))
                         .font(.caption)
                         .foregroundStyle(.secondary)
