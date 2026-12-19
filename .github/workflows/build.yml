@@ -18,6 +18,13 @@ jobs:
       - uses: actions/checkout@v4
       - name: Test Core package
         run: swift test --package-path Packages/Core
+        env:
+          PARQUET_FIXTURE_DIR: /tmp/parquet-fixture
+      - name: Check Parquet export with pyarrow
+        run: |
+          apt-get update -qq && apt-get install -y -qq python3-pip > /dev/null
+          pip3 install -q pyarrow
+          python3 tools/check_parquet.py /tmp/parquet-fixture
 
   # iPhone + Watch apps, built for the simulator without signing.
   apps:
