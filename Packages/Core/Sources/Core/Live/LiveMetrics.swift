@@ -68,8 +68,8 @@ public struct LiveCalculator: Sendable {
     public mutating func feed(_ kind: SensorKind, _ samples: [Sample]) -> [LiveEvent] {
         switch kind {
         case .heartRate: return samples.compactMap { heartRate($0.values[0]) }
-        case .location: return samples.compactMap(location)
-        case .deviceMotion: return samples.compactMap(motion)
+        case .location: return samples.compactMap { location($0) }
+        case .deviceMotion: return samples.compactMap { motion($0) }
         default: return []
         }
     }
