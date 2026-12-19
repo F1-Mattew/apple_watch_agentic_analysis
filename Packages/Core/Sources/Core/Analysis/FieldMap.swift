@@ -26,9 +26,12 @@ enum FieldMap {
             // No calibration: use the box around the track.
             let pts = track.map { meters($0.coordinate, origin: origin) }
             guard let minX = pts.map(\.x).min(), let maxX = pts.map(\.x).max(),
-                  let minY = pts.map(\.y).min(), let maxY = pts.map(\.y).max(),
-                  maxX > minX, maxY > minY else { return Grid(cells: cells) }
-            toUV = { p in ((p.x - minX) / (maxX - minX), (p.y - minY) / (maxY - minY)) }
+                  let minY = pts.map(\.y).min(), let maxY = pts.map(\.y).max()
+            else { return Grid(cells: cells) }
+            // At least 1 m per side, so a straight run still maps.
+            let w = max(maxX - minX, 1)
+            let h = max(maxY - minY, 1)
+            toUV = { p in ((p.x - minX) / w, (p.y - minY) / h) }
         }
 
         // Weight each fix by the time until the next one (max 5 s).
