@@ -5,7 +5,7 @@ import Core
 struct ChatView: View {
     @StateObject private var chat: AgentChat
     @State private var draft = ""
-    @State private var hasKey = AgentConfig.apiKey?.isEmpty == false
+    @State private var hasKey = AgentConfig.isReady
     @FocusState private var focused: Bool
 
     init(session: SessionManifest, directory: URL) {
@@ -21,7 +21,7 @@ struct ChatView: View {
                 ContentUnavailableView {
                     Label("No API key", systemImage: "key")
                 } description: {
-                    Text("The agent uses your own Anthropic API key. It stays in this iPhone's Keychain.")
+                    Text("Pick a provider and add your key. Gemini and Groq have free keys. The key stays in this iPhone's Keychain.")
                 } actions: {
                     NavigationLink("Open agent settings") { AgentSettingsView() }
                 }
@@ -29,7 +29,7 @@ struct ChatView: View {
         }
         .navigationTitle("Ask the agent")
         .navigationBarTitleDisplayMode(.inline)
-        .onAppear { hasKey = AgentConfig.apiKey?.isEmpty == false }
+        .onAppear { hasKey = AgentConfig.isReady }
     }
 
     private var messages: some View {

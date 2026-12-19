@@ -73,7 +73,7 @@ struct SessionDetailView: View {
                 Text(exportError ?? "Files are also in the Files app, under On My iPhone > AgenticWatch > Exports.")
             }
         }
-        .navigationTitle(session.plan.activity.title)
+        .navigationTitle(session.displayName)
     }
 
     private func export() async {

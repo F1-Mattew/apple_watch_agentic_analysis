@@ -54,7 +54,20 @@ final class WatchTransfer: NSObject, WCSessionDelegate {
     // MARK: - WCSessionDelegate
 
     func session(_ session: WCSession, activationDidCompleteWith state: WCSessionActivationState, error: Error?) {
-        if state == .activated { sendPending() }
+        guard state == .activated else { return }
+        sendPending()
+        receiveTypes(session.receivedApplicationContext)
+    }
+
+    func session(_ session: WCSession, didReceiveApplicationContext context: [String: Any]) {
+        receiveTypes(context)
+    }
+
+    /// Custom session types made on the iPhone.
+    private func receiveTypes(_ context: [String: Any]) {
+        guard let data = context[TransferKey.sessionTypes] as? Data,
+              let types = try? JSONDecoder().decode([SessionType].self, from: data) else { return }
+        Task { @MainActor in SessionTypeStore.shared.replace(with: types) }
     }
 
     func session(_ session: WCSession, didFinish fileTransfer: WCSessionFileTransfer, error: Error?) {

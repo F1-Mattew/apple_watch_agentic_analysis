@@ -1,21 +1,26 @@
 import SwiftUI
 import Core
 
-/// Pick the capture mode, then start. The mode is remembered per activity.
+/// Pick the capture mode, then start. The mode is remembered per session type.
 struct StartView: View {
-    let activity: ActivityKind
+    let type: SessionType
     @EnvironmentObject private var recorder: RecordingController
     @AppStorage private var modeRaw: String
     @State private var field: FieldCalibration?
 
-    init(activity: ActivityKind) {
-        self.activity = activity
-        _modeRaw = AppStorage(wrappedValue: activity.defaultMode.rawValue, "mode.\(activity.rawValue)")
+    init(type: SessionType) {
+        self.type = type
+        // Built-ins keep the key used before custom types existed.
+        let key = "mode.\(type.isBuiltIn ? type.base.rawValue : type.id)"
+        _modeRaw = AppStorage(wrappedValue: type.mode.rawValue, key)
     }
 
     private var mode: CaptureMode {
-        CaptureMode(rawValue: modeRaw) ?? activity.defaultMode
+        CaptureMode(rawValue: modeRaw) ?? type.mode
     }
+
+    /// Field corners only make sense outdoors on a pitch.
+    private var usesField: Bool { type.base == .football && type.gps }
 
     private var batteryLow: Bool {
         (RecordingController.battery() ?? 1) < 0.2
@@ -43,14 +48,14 @@ struct StartView: View {
                 }
 
                 NavigationLink {
-                    LiveSettingsView(activity: activity)
+                    LiveSettingsView(type: type)
                 } label: {
                     Label("Live values", systemImage: "gauge.with.dots.needle.33percent")
                         .frame(maxWidth: .infinity)
                 }
 
                 // Football: optional field corners, for the heat map.
-                if activity == .football {
+                if usesField {
                     NavigationLink {
                         CalibrationView()
                     } label: {
@@ -67,8 +72,8 @@ struct StartView: View {
                 }
 
                 Button {
-                    let calibration = activity == .football ? field : nil
-                    Task { await recorder.start(activity: activity, mode: mode, calibration: calibration) }
+                    let calibration = usesField ? field : nil
+                    Task { await recorder.start(type: type, mode: mode, calibration: calibration) }
                 } label: {
                     Label("Start", systemImage: "play.fill")
                         .frame(maxWidth: .infinity)
@@ -77,7 +82,7 @@ struct StartView: View {
                 .disabled(isStarting)
             }
         }
-        .navigationTitle(activity.title)
+        .navigationTitle(type.name)
         .onAppear { field = FieldStore.load() }
     }
 

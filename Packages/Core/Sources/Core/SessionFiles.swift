@@ -58,4 +58,6 @@ public enum TransferKey {
     public static let expected = "expected"
     /// User info sent by the iPhone: id of a fully received session.
     public static let ack = "ack"
+    /// Application context sent by the iPhone: custom session types (JSON).
+    public static let sessionTypes = "sessionTypes"
 }

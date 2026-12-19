@@ -10,6 +10,8 @@ public struct SessionManifest: Codable, Equatable, Sendable, Identifiable {
     public var batteryStart: Double?
     public var batteryEnd: Double?
     public var markers: [Marker] = []
+    /// Custom session type used, nil for built-in activities.
+    public var sessionType: SessionTypeRef?
     /// Field corners set before the session (football).
     public var calibration: FieldCalibration?
     public var streams: [SensorKind: StreamStats] = [:]

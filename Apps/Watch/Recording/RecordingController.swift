@@ -42,23 +42,31 @@ final class RecordingController: ObservableObject {
     }
 
     func start(activity: ActivityKind, mode: CaptureMode, calibration: FieldCalibration? = nil) async {
+        await start(type: .builtIn(activity), mode: mode, calibration: calibration)
+    }
+
+    func start(type: SessionType, mode: CaptureMode, calibration: FieldCalibration? = nil) async {
         guard case .idle = state else { return }
         state = .starting
 
         let capabilities = CapabilityDetector.detect()
-        let plan = RecordingPlan(activity: activity, mode: mode, capabilities: capabilities)
+        var plan = RecordingPlan(activity: type.base, mode: mode, capabilities: capabilities)
+        // Custom types choose GPS themselves.
+        plan.gps = type.gps && capabilities.hasGPS
+        plan.compass = mode.usesCompass && type.gps
         let date = Date()
 
         do {
             var manifest = SessionManifest(plan: plan, capabilities: capabilities, startDate: date, batteryStart: Self.battery())
             manifest.calibration = calibration
+            manifest.sessionType = type.isBuiltIn ? nil : type.ref
             let store = try SessionStore(root: Self.sessionsRoot, manifest: manifest)
             self.store = store
             startDate = date
-            startTracker(activity: activity, store: store)
+            startTracker(settings: LiveSettingsStore.load(type), store: store)
 
             // The workout must run before batched sensors can start.
-            try await workout.start(activity: activity, at: date)
+            try await workout.start(activity: type.base, outdoor: type.gps, at: date)
             startSensors(plan: plan, store: store)
             startTimer()
             WKInterfaceDevice.current().play(.start)
@@ -138,8 +146,7 @@ final class RecordingController: ObservableObject {
     }
 
     /// Live values: every written sample also goes to the tracker.
-    private func startTracker(activity: ActivityKind, store: SessionStore) {
-        let settings = LiveSettingsStore.load(activity)
+    private func startTracker(settings: LiveSettings, store: SessionStore) {
         liveSettings = settings
         metrics = LiveMetrics()
         let haptics = settings.hapticOnEvent

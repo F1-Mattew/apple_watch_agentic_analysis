@@ -5,10 +5,16 @@ import Core
 enum AgentConfig {
     private static let settingsKey = "agent.settings"
 
-    static var apiKey: String? {
-        get { KeychainStore.read("apiKey") }
-        set { KeychainStore.save(newValue ?? "", for: "apiKey") }
+    /// One key per provider. Claude keeps the key saved before providers existed.
+    static func apiKey(for provider: String) -> String? {
+        KeychainStore.read(provider == "claude" ? "apiKey" : "apiKey.\(provider)")
     }
+
+    static func setAPIKey(_ key: String, for provider: String) {
+        KeychainStore.save(key, for: provider == "claude" ? "apiKey" : "apiKey.\(provider)")
+    }
+
+    static var apiKey: String? { apiKey(for: settings.provider) }
 
     static var settings: Agent.Settings {
         get {
@@ -17,6 +23,11 @@ enum AgentConfig {
             return s
         }
         set { UserDefaults.standard.set(try? JSONEncoder().encode(newValue), forKey: settingsKey) }
+    }
+
+    /// Local servers need no key.
+    static var isReady: Bool {
+        AgentProvider.with(id: settings.provider).keyURL == nil || apiKey?.isEmpty == false
     }
 
     /// Cards kept from the agent, in Documents/Cards.
@@ -30,12 +41,12 @@ struct AgentClient {
     var apiKey: String
     var settings: Agent.Settings
 
-    func send(_ messages: [JSONValue]) async throws -> Agent.Reply {
-        let base = settings.baseURL.hasSuffix("/") ? String(settings.baseURL.dropLast()) : settings.baseURL
-        guard let url = URL(string: base + "/v1/messages") else { throw Agent.APIError.badResponse }
+    func send(_ messages: [JSONValue], system: String = Agent.systemPrompt,
+              tool: JSONValue = Agent.tool, toolName: String = Agent.toolName) async throws -> Agent.Reply {
+        guard let url = URL(string: settings.endpoint) else { throw Agent.APIError.badResponse }
         var request = URLRequest(url: url, timeoutInterval: 180)
         request.httpMethod = "POST"
-        request.httpBody = try Agent.requestBody(messages: messages, settings: settings)
+        request.httpBody = try Agent.requestBody(messages: messages, settings: settings, system: system, tool: tool)
         for (k, v) in Agent.headers(apiKey: apiKey, settings: settings) {
             request.setValue(v, forHTTPHeaderField: k)
         }
@@ -50,7 +61,7 @@ struct AgentClient {
                 try await Task.sleep(for: .seconds(min(wait, 20)))
                 continue
             }
-            return try Agent.parse(data, status: status)
+            return try Agent.parse(data, status: status, format: settings.format, toolName: toolName)
         }
         throw Agent.APIError.badResponse
     }

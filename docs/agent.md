@@ -26,6 +26,34 @@ Linux) and `Apps/Phone/Agent` (Keychain, HTTP, chat UI).
 | Model | `claude-sonnet-5-5` |
 | API key | yours, stored in the Keychain |
 
+### Providers
+
+Settings > Agent > Provider. Each one keeps its own key.
+
+| Provider | Cost | Key |
+|---|---|---|
+| Claude | paid per use, best cards | [console.anthropic.com](https://console.anthropic.com/settings/keys) |
+| Gemini | free daily quota | [aistudio.google.com](https://aistudio.google.com/apikey) |
+| Groq | free, about 100 questions a day | [console.groq.com](https://console.groq.com/keys) |
+| Ollama | free, on your Mac | none |
+
+Gemini and Groq use the OpenAI chat format; the app converts. Free tiers and model
+names change often: if a request fails, check the model name in Settings > Agent.
+
+### Free option: a model on your Mac (Ollama)
+
+No API key, nothing leaves your network. Works only when the iPhone is on the same
+Wi-Fi as the Mac, so analyze after the session, at home.
+
+1. Install [Ollama](https://ollama.com) on the Mac and pull a model that supports
+   tool calling, e.g. `ollama pull qwen3:8b` (bigger is better if the Mac has the RAM).
+2. Let it listen on the network: `OLLAMA_HOST=0.0.0.0 ollama serve`.
+3. In the app: Settings > Agent. Server `http://<your-mac>.local:11434`, model `qwen3:8b`,
+   no API key needed. Allow local network access when iOS asks.
+
+Small local models make more wrong cards than Claude: check them with the
+10 test questions below.
+
 On api.anthropic.com, requests use server-side fallbacks (`fallbacks: "default"`):
 if a safety filter declines, the API retries on another model by itself.
 
@@ -47,3 +75,19 @@ M4 is done when at least 8 of these 10 give a correct card on a real session.
 | 10 | Free | How long was I above 150 bpm? | threshold events on hr, total duration |
 
 Note the answer and whether the card was right in a copy of this table.
+
+## Session types
+
+Session types (stack icon on the iPhone home) say what to record and show for a sport:
+name, icon, capture mode, GPS, up to 4 live values on the watch, heart rate alert and
+report cards. Football, basketball and free are built in.
+
+**New session type with the agent**: describe the sport and what you want to see live
+and after. The agent calls `propose_session_type`; the app checks every card on a fake
+session and sends problems back, so the agent fixes them. **Save** stores the type in
+`Documents/SessionTypes.json` and sends it to the watch, where it shows first in the
+start list. Live values and mode can still be changed on the watch.
+
+Live values are limited to what the watch computes in real time
+(time, heart rate, distance, speed, top speed, sprints, jumps, best jump, marks).
+Report cards can use the whole catalog.

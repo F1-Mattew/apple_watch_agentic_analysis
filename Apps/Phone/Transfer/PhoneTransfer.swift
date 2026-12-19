@@ -34,7 +34,11 @@ final class PhoneTransfer: NSObject, WCSessionDelegate {
 
     // MARK: - WCSessionDelegate
 
-    func session(_ session: WCSession, activationDidCompleteWith state: WCSessionActivationState, error: Error?) {}
+    func session(_ session: WCSession, activationDidCompleteWith state: WCSessionActivationState, error: Error?) {
+        // Make sure the watch has the latest session types.
+        guard state == .activated else { return }
+        Task { @MainActor in SessionTypeLibrary.shared.sendToWatch() }
+    }
     func sessionDidBecomeInactive(_ session: WCSession) {}
 
     func sessionDidDeactivate(_ session: WCSession) {

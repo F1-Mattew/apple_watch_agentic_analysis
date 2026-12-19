@@ -4,6 +4,7 @@ import Core
 /// Home: pick an activity, see saved sessions and permissions.
 struct WatchHomeView: View {
     @StateObject private var permissions = PermissionsModel()
+    @ObservedObject private var types = SessionTypeStore.shared
     @State private var capabilities: DeviceCapabilities?
 
     var body: some View {
@@ -19,11 +20,12 @@ struct WatchHomeView: View {
                 }
 
                 Section("Start") {
-                    ForEach(ActivityKind.allCases, id: \.self) { activity in
+                    // Custom types made on the iPhone come first.
+                    ForEach(types.custom + SessionType.builtIns) { type in
                         NavigationLink {
-                            StartView(activity: activity)
+                            StartView(type: type)
                         } label: {
-                            Label(activity.title, systemImage: activity.symbol)
+                            Label(type.name, systemImage: type.symbol)
                         }
                     }
                 }
