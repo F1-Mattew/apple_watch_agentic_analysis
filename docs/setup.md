@@ -107,3 +107,13 @@ but the simulator has no real sensors, so recordings stay empty.
 
 M1 is done when 1 h of football records with 0 gaps, with battery and
 volume noted for each capture mode.
+
+## 7. Get sessions on the iPhone (M2)
+
+1. Keep the iPhone app installed. Sessions arrive by themselves after **End**
+   (faster when the watch is on its charger).
+2. In the iPhone app, a check mark means the session is complete.
+3. Open it and tap **Export CSV + Parquet**, then **Share** (AirDrop to your Mac)
+   or find the files in the Files app.
+
+M2 is done when 10 sessions arrive without loss and open in a notebook.

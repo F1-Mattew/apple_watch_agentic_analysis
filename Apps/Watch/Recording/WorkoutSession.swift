@@ -1,3 +1,4 @@
+import CoreLocation
 import HealthKit
 import Core
 
@@ -8,6 +9,7 @@ final class WorkoutSession: NSObject {
 
     private var session: HKWorkoutSession?
     private var builder: HKLiveWorkoutBuilder?
+    private var routeBuilder: HKWorkoutRouteBuilder?
     private var lastHeartRateDate: Date?
 
     func start(activity: ActivityKind, at date: Date) async throws {
@@ -22,6 +24,7 @@ final class WorkoutSession: NSObject {
         builder.delegate = self
         self.session = session
         self.builder = builder
+        routeBuilder = activity.usesGPS ? HKWorkoutRouteBuilder(healthStore: store, device: nil) : nil
 
         session.startActivity(with: date)
         try await builder.beginCollection(at: date)
@@ -33,12 +36,24 @@ final class WorkoutSession: NSObject {
         guard let builder else { return }
         do {
             try await builder.endCollection(at: date)
-            _ = try await builder.finishWorkout()
+            if let workout = try await builder.finishWorkout(), let routeBuilder {
+                _ = try await routeBuilder.finishRoute(with: workout, metadata: nil)
+            }
         } catch {
             print("Workout end failed: \(error)")
         }
         session = nil
         self.builder = nil
+        routeBuilder = nil
+    }
+
+    /// Adds GPS fixes to the route saved in Apple Health. Skips poor fixes.
+    func addRoute(_ locations: [CLLocation]) {
+        let good = locations.filter { $0.horizontalAccuracy >= 0 && $0.horizontalAccuracy < 50 }
+        guard let routeBuilder, !good.isEmpty else { return }
+        routeBuilder.insertRouteData(good) { _, error in
+            if let error { print("Route insert failed: \(error)") }
+        }
     }
 }
 

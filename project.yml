@@ -38,6 +38,9 @@ targets:
         CFBundleDisplayName: Agentic Watch
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        # Show Documents (sessions and exports) in the Files app.
+        UIFileSharingEnabled: true
+        LSSupportsOpeningDocumentsInPlace: true
         NSHealthShareUsageDescription: Reads heart rate, workouts and fitness data to analyze your sessions.
         NSHealthUpdateUsageDescription: Saves your sessions as workouts in Apple Health.
         NSMotionUsageDescription: Uses motion data to detect sport movements.

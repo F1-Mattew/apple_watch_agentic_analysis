@@ -3,6 +3,9 @@ import Core
 
 /// GPS fixes (about 1 Hz) and compass heading.
 final class LocationSource: NSObject, CLLocationManagerDelegate {
+    /// Raw fixes, also used for the Apple Health route.
+    var onLocations: (([CLLocation]) -> Void)?
+
     private let manager = CLLocationManager()
     private var store: SessionStore?
     private var clock: SessionClock?
@@ -40,6 +43,7 @@ final class LocationSource: NSObject, CLLocationManagerDelegate {
             ])
         }
         store?.append(.location, samples)
+        onLocations?(locations.filter { clock.time(date: $0.timestamp) != nil })
     }
 
     func locationManager(_ manager: CLLocationManager, didUpdateHeading heading: CLHeading) {

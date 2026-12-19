@@ -44,3 +44,30 @@ followed by the fields. A partial record at the end of a file is ignored.
 | battery | level | 0...1 |
 
 `ChunkFormat.decode` in `Packages/Core` reads a file back.
+
+## Transfer and export (M2)
+
+After **End**, the watch sends every file to the iPhone in the background
+(WatchConnectivity). The iPhone confirms once it has the full list; only then
+does the watch delete the raw files (it keeps `manifest.json`).
+
+On the iPhone, open a session and tap **Export CSV + Parquet**. Files go to
+`On My iPhone > AgenticWatch > Exports/<date> <activity>/`:
+
+```
+accelerometer.csv  accelerometer.parquet
+deviceMotion.csv   deviceMotion.parquet
+...
+markers.csv        time, label (Annotate notes)
+manifest.json
+```
+
+Every file has a `time` column: seconds since session start.
+
+Open in a notebook:
+
+```python
+import pandas as pd
+accel = pd.read_parquet("accelerometer.parquet")
+markers = pd.read_csv("markers.csv")
+```
