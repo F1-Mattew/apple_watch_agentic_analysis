@@ -135,7 +135,7 @@ private func object(_ data: Data) throws -> JSONValue {
     let response = #"""
     {"choices":[{"finish_reason":"tool_calls","message":{"role":"assistant","content":null,
      "tool_calls":[{"id":"call_1","type":"function","function":{"name":"propose_card",
-     "arguments":"{"title":"Top speed","steps":[{"primitive":"signal","params":{"name":"gps.speed"}},{"primitive":"max"}],"display":{"type":"number","title":"Top speed","unit":"km/h","scale":3.6}}"}}]}}]}
+     "arguments":"{\"title\":\"Top speed\",\"steps\":[{\"primitive\":\"signal\",\"params\":{\"name\":\"gps.speed\"}},{\"primitive\":\"max\"}],\"display\":{\"type\":\"number\",\"title\":\"Top speed\",\"unit\":\"km/h\",\"scale\":3.6}}"}}]}}]}
     """#
     let reply = try Agent.parse(Data(response.utf8), status: 200, format: .openAI)
     #expect(reply.toolCalls.count == 1)
