@@ -55,16 +55,3 @@ struct AgentClient {
         throw Agent.APIError.badResponse
     }
 }
-
-extension Agent.APIError: LocalizedError {
-    public var errorDescription: String? {
-        switch self {
-        case .http(401, _, _): "The API key was refused. Check it in Settings > Agent."
-        case .http(429, _, _): "Rate limit reached. Try again in a minute."
-        case .http(529, _, _): "The API is overloaded. Try again shortly."
-        case .http(let status, _, let message): "API error \(status): \(message ?? "unknown")"
-        case .refusal: "The model declined this request."
-        case .badResponse: "Unexpected answer from the server."
-        }
-    }
-}

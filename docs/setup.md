@@ -135,3 +135,19 @@ M2 is done when 10 sessions arrive without loss and open in a notebook.
    **Keep this card** to add the answer to the report.
 
 See [agent.md](agent.md) for how it works and the M4 test questions.
+
+## 10. Live values, complication and Siri (M5)
+
+- **Live values**: on the watch, open an activity > **Live values**. Pick up to 4
+  values (time, heart rate, distance, speed, sprints, jumps...), a heart rate alert
+  and whether to tap on each sprint or jump. They show on the middle page while recording.
+- **Start complication**: long press the watch face > **Edit** > Complications, pick
+  **Agentic** (one per activity). It also works in the Smart Stack. One tap starts the
+  session with the last mode used for that activity.
+- **Siri**: "Start football with Agentic", "Mark with Agentic", "End session with Agentic".
+  The phrases are in English for now.
+
+The widget is a third App ID for the free account (limit 10 new App IDs per week).
+
+M5 is done when a session is started, followed and ended in 3 gestures:
+tap the complication, swipe to **End**, tap.

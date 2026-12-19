@@ -48,5 +48,5 @@ struct WatchHomeView: View {
 
 #Preview {
     WatchHomeView()
-        .environmentObject(RecordingController())
+        .environmentObject(RecordingController.shared)
 }
