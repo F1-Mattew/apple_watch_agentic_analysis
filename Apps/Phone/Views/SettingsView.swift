@@ -21,6 +21,14 @@ struct SettingsView: View {
                     Text("Your data stays on this iPhone unless you choose otherwise.")
                 }
 
+                Section {
+                    NavigationLink {
+                        AgentSettingsView()
+                    } label: {
+                        Label("Agent", systemImage: "sparkles")
+                    }
+                }
+
                 Section("Capture modes") {
                     ForEach(CaptureMode.allCases, id: \.self) { mode in
                         LabeledContent(mode.title, value: Self.summary(of: mode))

@@ -1,0 +1,49 @@
+# Agent
+
+The iPhone turns a question into an analysis card with Claude.
+
+## How it works
+
+1. The app sends the question, the catalog of primitives (`docs/analysis.md`) and a
+   short session summary: activity, duration, capture mode, recorded streams, marks.
+   **Raw sensor data never leaves the phone.**
+2. Claude answers with a `propose_card` tool call: a list of steps and a display
+   (the same `AnalysisSpec` format as the default cards).
+3. The app runs the card locally with `AnalysisEngine` and sends back only the
+   result (e.g. `3 events`, `1st half: 4.2 km`). Claude checks it and replies in one
+   or two sentences, or fixes the card (at most 4 rounds).
+4. **Keep this card** saves it in `Documents/Cards/<activity>.json`. Kept cards show
+   in the report of every session of that activity. Long press to remove one.
+
+Code: `Packages/Core/Sources/Core/Agent` (prompt, tool, request and parsing, tested on
+Linux) and `Apps/Phone/Agent` (Keychain, HTTP, chat UI).
+
+## Settings
+
+| Setting | Default |
+|---|---|
+| Server | `https://api.anthropic.com` (any server with the Messages API works) |
+| Model | `claude-sonnet-5-5` |
+| API key | yours, stored in the Keychain |
+
+On api.anthropic.com, requests use server-side fallbacks (`fallbacks: "default"`):
+if a safety filter declines, the API retries on another model by itself.
+
+## M4 test questions
+
+M4 is done when at least 8 of these 10 give a correct card on a real session.
+
+| # | Activity | Question | Expected card |
+|---|---|---|---|
+| 1 | Football | How many sprints above 25 km/h? | speed > 6.9 m/s, count |
+| 2 | Football | What distance did I cover in each half? | integrate speed, split halves |
+| 3 | Football | What was my top speed? | max speed, scale 3.6 |
+| 4 | Football | How much time did I spend walking vs running? | zones on speed |
+| 5 | Football | Where did I spend the most time on the pitch? | heatmap |
+| 6 | Basketball | How many jumps did I make? | free_fall, count |
+| 7 | Basketball | How high was my best jump? | free_fall, max height |
+| 8 | Basketball | Time in each heart rate zone? | zones on hr.bpm |
+| 9 | Free | What was my average heart rate after the mark? | split_by_marker, mean |
+| 10 | Free | How long was I above 150 bpm? | threshold events on hr, total duration |
+
+Note the answer and whether the card was right in a copy of this table.

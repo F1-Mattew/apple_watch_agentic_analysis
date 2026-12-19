@@ -125,3 +125,13 @@ M2 is done when 10 sessions arrive without loss and open in a notebook.
   map uses the area you covered.
 - Add a mark with the note "half" at half time to split the halves exactly.
 - On the iPhone, open a session > **Report**.
+
+## 9. Ask the agent (M4)
+
+1. Create an API key at [console.anthropic.com](https://console.anthropic.com/settings/keys)
+   (usage is billed to your account, a few cents per question).
+2. On the iPhone: **Settings** (gear) > **Agent**, paste the key. It stays in the Keychain.
+3. Open a session > **Ask the agent**, type or dictate a question, then
+   **Keep this card** to add the answer to the report.
+
+See [agent.md](agent.md) for how it works and the M4 test questions.
