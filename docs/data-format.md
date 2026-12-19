@@ -1,0 +1,43 @@
+# Session data format
+
+One folder per session on the watch, in `Application Support/Sessions`:
+
+```
+<session id>/
+  manifest.json          activity, mode, rates, markers, battery, stats per stream
+  accelerometer/0000.bin one file per minute of session
+  deviceMotion/0000.bin
+  heartRate/0000.bin
+  location/0000.bin
+  altitude/0000.bin
+  heading/0000.bin
+  battery/0000.bin
+```
+
+## Chunk file (.bin), little endian
+
+| Bytes | Field |
+| --- | --- |
+| 4 | magic `AWSC` |
+| 1 | version (1) |
+| 1 | stream kind (index in `SensorKind.allCases`) |
+| 1 | value size: 4 = float32, 8 = float64 |
+| 1 | field count |
+| 8 | chunk start, float64 seconds since session start |
+
+Then one record per sample: `dt` float32 (seconds since chunk start),
+followed by the fields. A partial record at the end of a file is ignored.
+
+## Fields
+
+| Stream | Fields | Units |
+| --- | --- | --- |
+| accelerometer | x, y, z | g |
+| deviceMotion | qx, qy, qz, qw, rotX..Z, gravX..Z, userX..Z | quaternion, rad/s, g, g |
+| heartRate | bpm | beats/min |
+| location (float64) | lat, lon, alt, hAcc, vAcc, speed, course, speedAcc | deg, m, m/s |
+| altitude | relAlt, pressure | m, kPa |
+| heading | magnetic, true, accuracy | degrees |
+| battery | level | 0...1 |
+
+`ChunkFormat.decode` in `Packages/Core` reads a file back.
