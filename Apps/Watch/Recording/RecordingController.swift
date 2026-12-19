@@ -32,7 +32,7 @@ final class RecordingController: ObservableObject {
     }
 
     /// Sessions live in Application Support/Sessions.
-    static var sessionsRoot: URL {
+    nonisolated static var sessionsRoot: URL {
         URL.applicationSupportDirectory.appendingPathComponent("Sessions")
     }
 
