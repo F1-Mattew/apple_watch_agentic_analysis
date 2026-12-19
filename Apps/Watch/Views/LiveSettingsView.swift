@@ -1,40 +1,47 @@
 import SwiftUI
 import Core
 
-/// Live settings per activity, saved in UserDefaults.
+/// Live settings per session type, saved in UserDefaults. Defaults come from the type.
 enum LiveSettingsStore {
-    private static func key(_ activity: ActivityKind) -> String { "live.\(activity.rawValue)" }
+    /// Built-ins keep the key used before custom types existed.
+    private static func key(_ type: SessionType) -> String {
+        "live.\(type.isBuiltIn ? type.base.rawValue : type.id)"
+    }
 
-    static func load(_ activity: ActivityKind) -> LiveSettings {
-        guard let data = UserDefaults.standard.data(forKey: key(activity)),
+    static func load(_ type: SessionType) -> LiveSettings {
+        guard let data = UserDefaults.standard.data(forKey: key(type)),
               let settings = try? JSONDecoder().decode(LiveSettings.self, from: data) else {
-            return .defaults(for: activity)
+            return type.live
         }
         return settings
     }
 
-    static func save(_ settings: LiveSettings, for activity: ActivityKind) {
-        UserDefaults.standard.set(try? JSONEncoder().encode(settings), forKey: key(activity))
+    static func save(_ settings: LiveSettings, for type: SessionType) {
+        UserDefaults.standard.set(try? JSONEncoder().encode(settings), forKey: key(type))
     }
 }
 
 /// Pick up to 4 values for the live screen, and the alerts.
 struct LiveSettingsView: View {
-    let activity: ActivityKind
+    let type: SessionType
     @State private var settings: LiveSettings
 
     static let maxFields = 4
     private static let limits = Array(stride(from: 140, through: 200, by: 5))
 
-    init(activity: ActivityKind) {
-        self.activity = activity
-        _settings = State(initialValue: LiveSettingsStore.load(activity))
+    init(type: SessionType) {
+        self.type = type
+        _settings = State(initialValue: LiveSettingsStore.load(type))
+    }
+
+    private var available: [LiveField] {
+        LiveField.allCases.filter { type.gps || !$0.needsGPS }
     }
 
     var body: some View {
         List {
             Section {
-                ForEach(LiveField.available(for: activity), id: \.self) { field in
+                ForEach(available, id: \.self) { field in
                     Button {
                         toggle(field)
                     } label: {
@@ -56,13 +63,13 @@ struct LiveSettingsView: View {
                     Text("Off").tag(Int?.none)
                     ForEach(Self.limits, id: \.self) { Text("\($0) bpm").tag(Int?.some($0)) }
                 }
-                Toggle(activity == .basketball ? "Tap on each jump" : "Tap on each sprint/jump", isOn: $settings.hapticOnEvent)
+                Toggle("Tap on each sprint/jump", isOn: $settings.hapticOnEvent)
             }
 
-            Button("Reset") { settings = .defaults(for: activity) }
+            Button("Reset") { settings = type.live }
         }
         .navigationTitle("Live values")
-        .onChange(of: settings) { LiveSettingsStore.save(settings, for: activity) }
+        .onChange(of: settings) { LiveSettingsStore.save(settings, for: type) }
     }
 
     /// Keeps the fields in the catalog order.

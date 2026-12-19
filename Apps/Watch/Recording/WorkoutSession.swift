@@ -12,10 +12,10 @@ final class WorkoutSession: NSObject {
     private var routeBuilder: HKWorkoutRouteBuilder?
     private var lastHeartRateDate: Date?
 
-    func start(activity: ActivityKind, at date: Date) async throws {
+    func start(activity: ActivityKind, outdoor: Bool, at date: Date) async throws {
         let config = HKWorkoutConfiguration()
         config.activityType = activity.workoutType
-        config.locationType = activity.usesGPS ? .outdoor : .indoor
+        config.locationType = outdoor ? .outdoor : .indoor
 
         let store = HealthAccess.store
         let session = try HKWorkoutSession(healthStore: store, configuration: config)
@@ -24,7 +24,7 @@ final class WorkoutSession: NSObject {
         builder.delegate = self
         self.session = session
         self.builder = builder
-        routeBuilder = activity.usesGPS ? HKWorkoutRouteBuilder(healthStore: store, device: nil) : nil
+        routeBuilder = outdoor ? HKWorkoutRouteBuilder(healthStore: store, device: nil) : nil
 
         session.startActivity(with: date)
         try await builder.beginCollection(at: date)

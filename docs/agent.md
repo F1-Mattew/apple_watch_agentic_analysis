@@ -75,3 +75,19 @@ M4 is done when at least 8 of these 10 give a correct card on a real session.
 | 10 | Free | How long was I above 150 bpm? | threshold events on hr, total duration |
 
 Note the answer and whether the card was right in a copy of this table.
+
+## Session types
+
+Session types (stack icon on the iPhone home) say what to record and show for a sport:
+name, icon, capture mode, GPS, up to 4 live values on the watch, heart rate alert and
+report cards. Football, basketball and free are built in.
+
+**New session type with the agent**: describe the sport and what you want to see live
+and after. The agent calls `propose_session_type`; the app checks every card on a fake
+session and sends problems back, so the agent fixes them. **Save** stores the type in
+`Documents/SessionTypes.json` and sends it to the watch, where it shows first in the
+start list. Live values and mode can still be changed on the watch.
+
+Live values are limited to what the watch computes in real time
+(time, heart rate, distance, speed, top speed, sprints, jumps, best jump, marks).
+Report cards can use the whole catalog.
