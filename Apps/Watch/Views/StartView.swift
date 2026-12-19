@@ -6,6 +6,7 @@ struct StartView: View {
     let activity: ActivityKind
     @EnvironmentObject private var recorder: RecordingController
     @AppStorage private var modeRaw: String
+    @State private var field: FieldCalibration?
 
     init(activity: ActivityKind) {
         self.activity = activity
@@ -41,8 +42,26 @@ struct StartView: View {
                     .tint(.orange)
                 }
 
+                // Football: optional field corners, for the heat map.
+                if activity == .football {
+                    NavigationLink {
+                        CalibrationView()
+                    } label: {
+                        Label(field == nil ? "Set field" : "Field set", systemImage: field == nil ? "square.dashed" : "checkmark.square")
+                            .frame(maxWidth: .infinity)
+                    }
+                    if field != nil {
+                        Button("Clear field") {
+                            FieldStore.clear()
+                            field = nil
+                        }
+                        .font(.caption2)
+                    }
+                }
+
                 Button {
-                    Task { await recorder.start(activity: activity, mode: mode) }
+                    let calibration = activity == .football ? field : nil
+                    Task { await recorder.start(activity: activity, mode: mode, calibration: calibration) }
                 } label: {
                     Label("Start", systemImage: "play.fill")
                         .frame(maxWidth: .infinity)
@@ -52,6 +71,7 @@ struct StartView: View {
             }
         }
         .navigationTitle(activity.title)
+        .onAppear { field = FieldStore.load() }
     }
 
     private var isStarting: Bool {

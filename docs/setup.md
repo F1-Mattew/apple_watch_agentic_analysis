@@ -117,3 +117,11 @@ volume noted for each capture mode.
    or find the files in the Files app.
 
 M2 is done when 10 sessions arrive without loss and open in a notebook.
+
+## 8. Session report (M3)
+
+- Football: on the watch, **Set field** and tap the 4 corners in order around
+  the pitch (the watch remembers the last field). Optional; without it the heat
+  map uses the area you covered.
+- Add a mark with the note "half" at half time to split the halves exactly.
+- On the iPhone, open a session > **Report**.

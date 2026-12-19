@@ -13,6 +13,14 @@ struct SessionDetailView: View {
     var body: some View {
         List {
             Section {
+                NavigationLink {
+                    ReportView(session: session, directory: directory)
+                } label: {
+                    Label("Report", systemImage: "chart.bar.doc.horizontal")
+                }
+            }
+
+            Section {
                 LabeledContent("Mode", value: session.plan.mode.title)
                 LabeledContent("Duration", value: Duration.seconds(session.duration ?? 0).formatted(.time(pattern: .hourMinuteSecond)))
                 LabeledContent("Size", value: String(format: "%.1f MB", Double(session.totalBytes) / 1_000_000))
