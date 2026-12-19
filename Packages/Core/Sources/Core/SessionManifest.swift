@@ -10,6 +10,8 @@ public struct SessionManifest: Codable, Equatable, Sendable, Identifiable {
     public var batteryStart: Double?
     public var batteryEnd: Double?
     public var markers: [Marker] = []
+    /// Field corners set before the session (football).
+    public var calibration: FieldCalibration?
     public var streams: [SensorKind: StreamStats] = [:]
     /// Non-fatal write errors, kept for debugging.
     public var errors: [String] = []
@@ -50,5 +52,27 @@ public struct Marker: Codable, Equatable, Sendable {
     public init(time: Double, label: String? = nil) {
         self.time = time
         self.label = label
+    }
+}
+
+/// Four corners of a field, tapped in order around it.
+/// Corner 1 → 2 is the length, corner 1 → 4 the width.
+public struct FieldCalibration: Codable, Equatable, Sendable {
+    public var corners: [Coordinate]
+
+    public init(corners: [Coordinate]) {
+        self.corners = corners
+    }
+
+    public var isComplete: Bool { corners.count == 4 }
+}
+
+public struct Coordinate: Codable, Equatable, Sendable {
+    public var lat: Double
+    public var lon: Double
+
+    public init(lat: Double, lon: Double) {
+        self.lat = lat
+        self.lon = lon
     }
 }
