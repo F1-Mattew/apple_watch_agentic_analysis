@@ -47,6 +47,17 @@ public final class SessionStore: @unchecked Sendable {
         }
     }
 
+    /// Adds a note to an existing marker. Blank text is ignored.
+    public func annotate(markerAt index: Int, label: String) {
+        let text = label.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty else { return }
+        locked {
+            guard manifest.markers.indices.contains(index) else { return }
+            manifest.markers[index].label = text
+            try? saveManifest()
+        }
+    }
+
     /// Flushes everything and writes the final manifest.
     @discardableResult
     public func finish(endDate: Date, batteryEnd: Double?) -> SessionManifest {
