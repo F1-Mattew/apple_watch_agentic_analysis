@@ -1,0 +1,141 @@
+import Foundation
+import WatchKit
+import Core
+
+/// Starts and stops a session and wires every sensor to the store.
+@MainActor
+final class RecordingController: ObservableObject {
+    enum State {
+        case idle
+        case starting
+        case recording
+        case finished(SessionManifest)
+    }
+
+    @Published private(set) var state: State = .idle
+    @Published private(set) var elapsed: TimeInterval = 0
+    @Published private(set) var heartRate: Double?
+    @Published private(set) var live: SessionManifest?
+    @Published var errorMessage: String?
+
+    private let workout = WorkoutSession()
+    private let motion = MotionSource()
+    private let location = LocationSource()
+    private let altitude = AltitudeSource()
+    private var store: SessionStore?
+    private var startDate = Date()
+    private var timer: Timer?
+    private var ticks = 0
+
+    /// Sessions live in Application Support/Sessions.
+    static var sessionsRoot: URL {
+        URL.applicationSupportDirectory.appendingPathComponent("Sessions")
+    }
+
+    func start(activity: ActivityKind, mode: CaptureMode) async {
+        guard case .idle = state else { return }
+        state = .starting
+
+        let capabilities = CapabilityDetector.detect()
+        let plan = RecordingPlan(activity: activity, mode: mode, capabilities: capabilities)
+        let date = Date()
+
+        do {
+            let manifest = SessionManifest(plan: plan, capabilities: capabilities, startDate: date, batteryStart: Self.battery())
+            let store = try SessionStore(root: Self.sessionsRoot, manifest: manifest)
+            self.store = store
+            startDate = date
+
+            // The workout must run before batched sensors can start.
+            try await workout.start(activity: activity, at: date)
+            startSensors(plan: plan, store: store)
+            startTimer()
+            WKInterfaceDevice.current().play(.start)
+            state = .recording
+        } catch {
+            errorMessage = error.localizedDescription
+            store = nil
+            state = .idle
+        }
+    }
+
+    func mark() {
+        guard let store else { return }
+        store.mark(Marker(time: Date().timeIntervalSince(startDate)))
+        live = store.snapshot
+        WKInterfaceDevice.current().play(.click)
+    }
+
+    func stop() async {
+        guard case .recording = state, let store else { return }
+        timer?.invalidate()
+        motion.stop()
+        location.stop()
+        altitude.stop()
+
+        let end = Date()
+        logBattery()
+        await workout.end(at: end)
+        let final = store.finish(endDate: end, batteryEnd: Self.battery())
+        self.store = nil
+        WKInterfaceDevice.current().play(.stop)
+        state = .finished(final)
+    }
+
+    /// Back to the start screen after the summary.
+    func reset() {
+        elapsed = 0
+        heartRate = nil
+        live = nil
+        state = .idle
+    }
+
+    // MARK: - Private
+
+    private func startSensors(plan: RecordingPlan, store: SessionStore) {
+        let start = startDate
+        // Motion timestamps are device uptime. Find uptime at session start.
+        let uptimeAtStart = ProcessInfo.processInfo.systemUptime - Date().timeIntervalSince(start)
+
+        workout.onHeartRate = { [weak self] date, bpm in
+            store.append(.heartRate, [Sample(time: date.timeIntervalSince(start), values: [bpm])])
+            Task { @MainActor in self?.heartRate = bpm }
+        }
+        motion.start(rates: plan.rates, uptimeAtStart: uptimeAtStart, store: store)
+        if plan.barometer {
+            altitude.start(uptimeAtStart: uptimeAtStart, store: store)
+        }
+        if plan.gps || plan.compass {
+            location.start(gps: plan.gps, compass: plan.compass, startDate: start, store: store)
+        }
+        logBattery()
+    }
+
+    private func startTimer() {
+        ticks = 0
+        timer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
+            Task { @MainActor in self?.tick() }
+        }
+    }
+
+    private func tick() {
+        elapsed = Date().timeIntervalSince(startDate)
+        live = store?.snapshot
+        ticks += 1
+        // One battery reading per minute, to measure drain per mode.
+        if ticks % 60 == 0 { logBattery() }
+    }
+
+    private func logBattery() {
+        guard let level = Self.battery() else { return }
+        store?.append(.battery, [Sample(time: Date().timeIntervalSince(startDate), values: [level])])
+    }
+
+    /// Battery level 0...1, nil when unknown (simulator).
+    static func battery() -> Double? {
+        let device = WKInterfaceDevice.current()
+        device.isBatteryMonitoringEnabled = true
+        let level = device.batteryLevel
+        return level >= 0 ? Double(level) : nil
+    }
+}
