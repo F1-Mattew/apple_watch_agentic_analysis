@@ -1,9 +1,42 @@
 # Install on your iPhone and Apple Watch
 
-You need a Mac with Xcode 26 or later, and an Apple Developer account
-(the paid one is needed for HealthKit and for builds that last more than 7 days).
+You need a Mac with Xcode 26 or later. **A free Apple Account is enough**,
+no paid Apple Developer Program needed.
 
-## 1. Set your team
+## Free vs paid account
+
+Everything the app uses works with a free account (Xcode "Personal Team"):
+HealthKit, workout sessions, background modes, motion sensors at 800 / 200 Hz,
+GPS, barometer and Watch ↔ iPhone transfer. See Apple's
+[watchOS capabilities table](https://developer.apple.com/help/account/reference/supported-capabilities-watchos/),
+column "Apple Developer".
+
+Limits of the free account:
+
+| Limit | What it means here |
+| --- | --- |
+| Apps expire after 7 days | Plug in and press Run again once a week. Recorded sessions are kept as long as you don't delete the app. |
+| 3 apps per device | The iPhone app with its watch app counts as one. |
+| 10 App IDs per 7 days | This project uses 2. Don't change `BUNDLE_ID_PREFIX` too often. |
+| 3 devices | iPhone + watch = 2. |
+| No TestFlight, push, iCloud, Siri entitlement | Not needed before the public beta (M6). |
+
+The paid program ($99/year) is only needed later, for TestFlight.
+
+## 1. Add your Apple Account to Xcode
+
+1. Xcode > Settings > Accounts > **+** > Apple Account, and sign in.
+2. Select your account, then **Manage Certificates** > **+** > **Apple Development**.
+
+Find your Personal Team ID:
+
+```sh
+security find-certificate -c "Apple Development" -p | openssl x509 -noout -subject
+```
+
+The team ID is the 10-character value after `OU=`.
+
+## 2. Set your team
 
 ```sh
 cp Config/Local.xcconfig.example Config/Local.xcconfig
@@ -11,10 +44,11 @@ cp Config/Local.xcconfig.example Config/Local.xcconfig
 
 Edit `Config/Local.xcconfig`:
 
-- `DEVELOPMENT_TEAM`: your Team ID (developer.apple.com > Account > Membership details).
-- `BUNDLE_ID_PREFIX`: a reverse domain you own, e.g. `com.yourname`.
+- `DEVELOPMENT_TEAM`: your team ID from step 1.
+- `BUNDLE_ID_PREFIX`: something unique to you, e.g. `com.yourname`.
+  Bundle IDs are global, so two people can't use the same one.
 
-## 2. Generate and open the project
+## 3. Generate and open the project
 
 ```sh
 brew install xcodegen
@@ -23,24 +57,41 @@ open AgenticWatch.xcodeproj
 ```
 
 Run `xcodegen generate` again after pulling changes to `project.yml`.
+Don't set the team in Xcode's UI: it is lost on the next generate. Use `Local.xcconfig`.
 
-## 3. Prepare the devices
+## 4. Prepare the devices
 
-- iPhone: Settings > Privacy & Security > Developer Mode > On.
-- Watch: Settings > Privacy & Security > Developer Mode > On
-  (the watch must be paired with the iPhone and connected to the Mac's Wi-Fi).
+- iPhone: plug it into the Mac, tap **Trust**. Then Settings > Privacy & Security > Developer Mode > On (restart).
+- Watch: keep it paired, unlocked and on the same Wi-Fi as the Mac.
+  Xcode > Window > Devices and Simulators should list it. Then on the watch:
+  Settings > Privacy & Security > Developer Mode > On (restart).
 
-## 4. Run
+## 5. Run
 
 1. Select the `PhoneApp` scheme and your iPhone, then Run. The watch app is embedded.
 2. Select the `WatchApp` scheme and your watch, then Run.
-3. On each device tap **Allow access** and accept Health, Motion and Location.
+3. First launch only: on the iPhone, Settings > General > VPN & Device Management >
+   your Apple Account > **Trust**.
+4. On each device tap **Allow access** and accept Health, Motion and Location.
 
 M0 is done when both apps open and show all three permissions as granted.
 On a Series 8 the watch screen should show **Accelerometer 800 Hz** and
 **Device motion 200 Hz**.
 
-## 5. Record a session (M1)
+## Without any device
+
+Both apps run in the Simulator with no account at all: pick an iPhone
+simulator paired with a watch simulator and press Run. Useful for the screens,
+but the simulator has no real sensors, so recordings stay empty.
+
+## Troubleshooting
+
+- **"The maximum number of apps for free development profiles has been reached"**:
+  delete another app you installed from Xcode, then Run again.
+- **App won't open after a week**: the free profile expired. Plug in and Run again.
+- **Watch app stuck on "Installing"**: restart the watch and the iPhone, then Run the `WatchApp` scheme directly.
+
+## 6. Record a session (M1)
 
 1. On the watch, pick an activity, tap the mode to change it, then **Start**.
 2. Swipe left for **Mark**, right for **End**.
