@@ -42,6 +42,13 @@ struct StartView: View {
                     .tint(.orange)
                 }
 
+                NavigationLink {
+                    LiveSettingsView(activity: activity)
+                } label: {
+                    Label("Live values", systemImage: "gauge.with.dots.needle.33percent")
+                        .frame(maxWidth: .infinity)
+                }
+
                 // Football: optional field corners, for the heat map.
                 if activity == .football {
                     NavigationLink {

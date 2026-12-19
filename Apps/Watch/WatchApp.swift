@@ -2,12 +2,17 @@ import SwiftUI
 
 @main
 struct WatchApp: App {
-    @StateObject private var recorder = RecordingController()
+    @ObservedObject private var recorder = RecordingController.shared
 
     var body: some Scene {
         WindowGroup {
             RootView()
                 .environmentObject(recorder)
+                // Tap on the "Start" complication: agenticwatch://start/football
+                .onOpenURL { url in
+                    guard let activity = QuickStart.activity(from: url) else { return }
+                    Task { await QuickStart.start(activity) }
+                }
         }
     }
 }

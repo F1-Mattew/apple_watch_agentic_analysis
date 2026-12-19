@@ -10,6 +10,8 @@ public final class SessionStore: @unchecked Sendable {
     private var writers: [SensorKind: ChunkedStreamWriter] = [:]
     private let lock = NSLock()
     private var lastManifestSave: Date = .distantPast
+    /// Sees every sample after it is written (live values). Set before sensors start.
+    public var onAppend: (@Sendable (SensorKind, [Sample]) -> Void)?
 
     public init(root: URL, manifest: SessionManifest) throws {
         self.manifest = manifest
@@ -38,6 +40,7 @@ public final class SessionStore: @unchecked Sendable {
                 try? saveManifest()
             }
         }
+        onAppend?(kind, samples)
     }
 
     public func mark(_ marker: Marker) {

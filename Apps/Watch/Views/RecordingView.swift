@@ -30,29 +30,41 @@ private struct ControlsPage: View {
     }
 }
 
+/// Live values chosen in the start screen. The first one is the biggest.
 private struct MetricsPage: View {
     @EnvironmentObject private var recorder: RecordingController
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(Duration.seconds(recorder.elapsed).formatted(.time(pattern: .hourMinuteSecond)))
-                .font(.system(.title, design: .rounded).monospacedDigit())
-                .foregroundStyle(.yellow)
-
-            Label(recorder.heartRate.map { "\(Int($0)) bpm" } ?? "-- bpm", systemImage: "heart.fill")
-                .foregroundStyle(.red)
-
+        let fields = recorder.liveSettings.fields
+        VStack(alignment: .leading, spacing: 2) {
+            ForEach(Array(fields.enumerated()), id: \.element) { index, field in
+                Label {
+                    Text(field.format(recorder.metrics, elapsed: recorder.elapsed))
+                        .monospacedDigit()
+                } icon: {
+                    Image(systemName: field.symbol)
+                }
+                .font(index == 0 ? .system(.title2, design: .rounded) : .system(.body, design: .rounded))
+                .foregroundStyle(Self.color(field))
+            }
             if let live = recorder.live {
-                Text("\(live.markers.count) marks · \(live.totalBytes.megabytes)")
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
                 // Quick check that every stream is flowing.
                 Text(live.streamSummary)
-                    .font(.caption2)
+                    .font(.system(size: 9))
                     .foregroundStyle(.secondary)
+                    .lineLimit(1)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private static func color(_ field: LiveField) -> Color {
+        switch field {
+        case .elapsed: .yellow
+        case .heartRate: .red
+        case .sprints, .jumps, .bestJump: .green
+        default: .primary
+        }
     }
 }
 

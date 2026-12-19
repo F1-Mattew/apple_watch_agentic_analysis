@@ -14,8 +14,9 @@ final class RecordingController: ObservableObject {
 
     @Published private(set) var state: State = .idle
     @Published private(set) var elapsed: TimeInterval = 0
-    @Published private(set) var heartRate: Double?
     @Published private(set) var live: SessionManifest?
+    @Published private(set) var metrics = LiveMetrics()
+    @Published private(set) var liveSettings = LiveSettings.defaults(for: .free)
     @Published var errorMessage: String?
 
     private let workout = WorkoutSession()
@@ -26,8 +27,12 @@ final class RecordingController: ObservableObject {
     private var startDate = Date()
     private var timer: Timer?
     private var ticks = 0
+    private var tracker: LiveTracker?
 
-    init() {
+    /// One instance, shared with Siri intents and the widget link.
+    static let shared = RecordingController()
+
+    private init() {
         WatchTransfer.shared.activate()
     }
 
@@ -50,6 +55,7 @@ final class RecordingController: ObservableObject {
             let store = try SessionStore(root: Self.sessionsRoot, manifest: manifest)
             self.store = store
             startDate = date
+            startTracker(activity: activity, store: store)
 
             // The workout must run before batched sensors can start.
             try await workout.start(activity: activity, at: date)
@@ -70,6 +76,7 @@ final class RecordingController: ObservableObject {
         guard let store else { return nil }
         store.mark(Marker(time: Date().timeIntervalSince(startDate)))
         live = store.snapshot
+        tracker?.setMarks(live?.markers.count ?? 0)
         // Strong enough to feel while moving.
         WKInterfaceDevice.current().play(.success)
         return live.map { $0.markers.count - 1 }
@@ -95,6 +102,7 @@ final class RecordingController: ObservableObject {
         let final = store.finish(endDate: end, batteryEnd: Self.battery())
         WatchTransfer.shared.send(sessionDir: store.directory)
         self.store = nil
+        tracker = nil
         WKInterfaceDevice.current().play(.stop)
         state = .finished(final)
     }
@@ -102,7 +110,7 @@ final class RecordingController: ObservableObject {
     /// Back to the start screen after the summary.
     func reset() {
         elapsed = 0
-        heartRate = nil
+        metrics = LiveMetrics()
         live = nil
         state = .idle
     }
@@ -115,9 +123,8 @@ final class RecordingController: ObservableObject {
         let uptimeAtStart = ProcessInfo.processInfo.systemUptime - Date().timeIntervalSince(start)
         let clock = SessionClock(startDate: start, uptimeAtStart: uptimeAtStart)
 
-        workout.onHeartRate = { [weak self] date, bpm in
+        workout.onHeartRate = { date, bpm in
             store.append(.heartRate, [Sample(time: date.timeIntervalSince(start), values: [bpm])])
-            Task { @MainActor in self?.heartRate = bpm }
         }
         motion.start(rates: plan.rates, uptimeAtStart: uptimeAtStart, store: store)
         if plan.barometer {
@@ -130,6 +137,28 @@ final class RecordingController: ObservableObject {
         logBattery()
     }
 
+    /// Live values: every written sample also goes to the tracker.
+    private func startTracker(activity: ActivityKind, store: SessionStore) {
+        let settings = LiveSettingsStore.load(activity)
+        liveSettings = settings
+        metrics = LiveMetrics()
+        let haptics = settings.hapticOnEvent
+        let tracker = LiveTracker(heartRateLimit: settings.heartRateLimit.map { Double($0) }) { event in
+            Task { @MainActor in Self.buzz(event, haptics: haptics) }
+        }
+        self.tracker = tracker
+        store.onAppend = { kind, samples in tracker.feed(kind, samples) }
+    }
+
+    private static func buzz(_ event: LiveEvent, haptics: Bool) {
+        switch event {
+        case .heartRateHigh: WKInterfaceDevice.current().play(.notification)
+        case .sprint where haptics: WKInterfaceDevice.current().play(.directionUp)
+        case .jump where haptics: WKInterfaceDevice.current().play(.click)
+        default: break
+        }
+    }
+
     private func startTimer() {
         ticks = 0
         timer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
@@ -140,6 +169,7 @@ final class RecordingController: ObservableObject {
     private func tick() {
         elapsed = Date().timeIntervalSince(startDate)
         live = store?.snapshot
+        if let tracker { metrics = tracker.metrics }
         ticks += 1
         // One battery reading per minute, to measure drain per mode.
         if ticks % 60 == 0 { logBattery() }
