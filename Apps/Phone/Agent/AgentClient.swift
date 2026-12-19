@@ -19,6 +19,11 @@ enum AgentConfig {
         set { UserDefaults.standard.set(try? JSONEncoder().encode(newValue), forKey: settingsKey) }
     }
 
+    /// A key is needed only for the Anthropic API. Local servers accept anything.
+    static var isReady: Bool {
+        !settings.usesAnthropicAPI || apiKey?.isEmpty == false
+    }
+
     /// Cards kept from the agent, in Documents/Cards.
     static var userCards: UserCards {
         UserCards(directory: URL.documentsDirectory.appendingPathComponent("Cards"))

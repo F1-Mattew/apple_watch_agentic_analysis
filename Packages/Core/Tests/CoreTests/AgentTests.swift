@@ -33,7 +33,11 @@ private func object(_ data: Data) throws -> JSONValue {
 
     // A custom server gets no fallbacks and no beta header.
     let local = Agent.Settings(baseURL: "http://192.168.1.10:8080", model: "local")
-    #expect(try object(Agent.requestBody(messages: [], settings: local))["fallbacks"] == nil)
+    let plain = try object(Agent.requestBody(messages: [], settings: local))
+    #expect(plain["fallbacks"] == nil)
+    #expect(plain["tool_choice"] == nil)
+    #expect(plain["output_config"] == nil)
+    #expect(plain["system"]?.string == Agent.systemPrompt)
     #expect(Agent.headers(apiKey: "k", settings: local)["anthropic-beta"] == nil)
     #expect(Agent.headers(apiKey: "k", settings: .init())["anthropic-beta"] == Agent.fallbackBeta)
 }

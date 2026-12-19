@@ -35,7 +35,7 @@ final class AgentChat: ObservableObject {
     func ask(_ question: String) async {
         let question = question.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !question.isEmpty, !busy else { return }
-        guard let key = AgentConfig.apiKey, !key.isEmpty else {
+        guard AgentConfig.isReady else {
             entries.append(Entry(kind: .error("Add your API key in Settings > Agent first.")))
             return
         }
@@ -47,7 +47,7 @@ final class AgentChat: ObservableObject {
         let text = messages.isEmpty ? "Session:\n\(Agent.sessionSummary(session))\n\nQuestion: \(question)" : question
         let saved = messages
         messages.append(Agent.userText(text))
-        let client = AgentClient(apiKey: key, settings: AgentConfig.settings)
+        let client = AgentClient(apiKey: AgentConfig.apiKey ?? "local", settings: AgentConfig.settings)
 
         do {
             for _ in 0..<maxRounds {

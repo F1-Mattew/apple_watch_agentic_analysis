@@ -149,13 +149,17 @@ public enum Agent {
         var body: [String: JSONValue] = [
             "model": .string(settings.model),
             "max_tokens": 16000,
-            "system": [["type": "text", "text": .string(systemPrompt), "cache_control": ["type": "ephemeral"]]],
+            "system": .string(systemPrompt),
             "tools": [tool],
-            "tool_choice": ["type": "auto"],
-            "output_config": ["effort": "medium"],
             "messages": .array(messages),
         ]
-        if settings.usesAnthropicAPI { body["fallbacks"] = "default" }
+        // Anthropic-only options. Local servers (Ollama, llama.cpp) get the plain request.
+        if settings.usesAnthropicAPI {
+            body["system"] = [["type": "text", "text": .string(systemPrompt), "cache_control": ["type": "ephemeral"]]]
+            body["tool_choice"] = ["type": "auto"]
+            body["output_config"] = ["effort": "medium"]
+            body["fallbacks"] = "default"
+        }
         return try JSONEncoder().encode(JSONValue.object(body))
     }
 

@@ -26,6 +26,20 @@ Linux) and `Apps/Phone/Agent` (Keychain, HTTP, chat UI).
 | Model | `claude-sonnet-5-5` |
 | API key | yours, stored in the Keychain |
 
+### Free option: a model on your Mac (Ollama)
+
+No API key, nothing leaves your network. Works only when the iPhone is on the same
+Wi-Fi as the Mac, so analyze after the session, at home.
+
+1. Install [Ollama](https://ollama.com) on the Mac and pull a model that supports
+   tool calling, e.g. `ollama pull qwen3:8b` (bigger is better if the Mac has the RAM).
+2. Let it listen on the network: `OLLAMA_HOST=0.0.0.0 ollama serve`.
+3. In the app: Settings > Agent. Server `http://<your-mac>.local:11434`, model `qwen3:8b`,
+   no API key needed. Allow local network access when iOS asks.
+
+Small local models make more wrong cards than Claude: check them with the
+10 test questions below.
+
 On api.anthropic.com, requests use server-side fallbacks (`fallbacks: "default"`):
 if a safety filter declines, the API retries on another model by itself.
 

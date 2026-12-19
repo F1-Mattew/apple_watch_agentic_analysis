@@ -5,7 +5,7 @@ import Core
 struct ChatView: View {
     @StateObject private var chat: AgentChat
     @State private var draft = ""
-    @State private var hasKey = AgentConfig.apiKey?.isEmpty == false
+    @State private var hasKey = AgentConfig.isReady
     @FocusState private var focused: Bool
 
     init(session: SessionManifest, directory: URL) {
@@ -29,7 +29,7 @@ struct ChatView: View {
         }
         .navigationTitle("Ask the agent")
         .navigationBarTitleDisplayMode(.inline)
-        .onAppear { hasKey = AgentConfig.apiKey?.isEmpty == false }
+        .onAppear { hasKey = AgentConfig.isReady }
     }
 
     private var messages: some View {

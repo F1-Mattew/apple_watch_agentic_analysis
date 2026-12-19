@@ -45,6 +45,10 @@ targets:
         NSHealthUpdateUsageDescription: Saves your sessions as workouts in Apple Health.
         NSMotionUsageDescription: Uses motion data to detect sport movements.
         NSLocationWhenInUseUsageDescription: Uses GPS to measure distance and speed outdoors.
+        # Optional agent server on your own network (e.g. Ollama on a Mac).
+        NSLocalNetworkUsageDescription: Connects to an agent server on your local network if you set one.
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
     entitlements:
       path: Config/Phone/PhoneApp.entitlements
       properties:
