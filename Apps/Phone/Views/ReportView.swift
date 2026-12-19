@@ -116,7 +116,7 @@ struct CardView: View {
 
 /// Field drawn as a grid, warmer where more time was spent.
 struct HeatmapView: View {
-    let grid: Grid
+    let grid: FieldGrid
 
     var body: some View {
         let maxValue = grid.cells.flatMap { $0 }.max() ?? 0

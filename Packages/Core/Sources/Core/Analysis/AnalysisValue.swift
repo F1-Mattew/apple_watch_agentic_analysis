@@ -54,7 +54,7 @@ public struct Group: Equatable, Sendable {
 }
 
 /// Heat map counts, `cells[row][col]`. Row 0 is the corner 1 side.
-public struct Grid: Equatable, Sendable {
+public struct FieldGrid: Equatable, Sendable {
     public var cells: [[Double]]
 
     public init(cells: [[Double]]) {
@@ -69,5 +69,5 @@ public enum AnalysisValue: Equatable, Sendable {
     case segments([Segment])
     case number(Double)
     case groups([Group])
-    case grid(Grid)
+    case grid(FieldGrid)
 }

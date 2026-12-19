@@ -9,9 +9,9 @@ enum FieldMap {
         return (x, y)
     }
 
-    static func heatmap(track: [(time: Double, coordinate: Coordinate)], calibration: FieldCalibration?, rows: Int, cols: Int) -> Grid {
+    static func heatmap(track: [(time: Double, coordinate: Coordinate)], calibration: FieldCalibration?, rows: Int, cols: Int) -> FieldGrid {
         var cells = [[Double]](repeating: [Double](repeating: 0, count: cols), count: rows)
-        guard let origin = calibration?.corners.first ?? track.first?.coordinate else { return Grid(cells: cells) }
+        guard let origin = calibration?.corners.first ?? track.first?.coordinate else { return FieldGrid(cells: cells) }
 
         // Field axes: length (u) and width (v), in meters.
         let toUV: ((x: Double, y: Double)) -> (Double, Double)?
@@ -19,7 +19,7 @@ enum FieldMap {
             let u = meters(calibration.corners[1], origin: origin)
             let v = meters(calibration.corners[3], origin: origin)
             let det = u.x * v.y - u.y * v.x
-            guard abs(det) > 1 else { return Grid(cells: cells) }
+            guard abs(det) > 1 else { return FieldGrid(cells: cells) }
             // Solve p = a·u + b·v.
             toUV = { p in ((p.x * v.y - p.y * v.x) / det, (u.x * p.y - u.y * p.x) / det) }
         } else {
@@ -27,7 +27,7 @@ enum FieldMap {
             let pts = track.map { meters($0.coordinate, origin: origin) }
             guard let minX = pts.map(\.x).min(), let maxX = pts.map(\.x).max(),
                   let minY = pts.map(\.y).min(), let maxY = pts.map(\.y).max()
-            else { return Grid(cells: cells) }
+            else { return FieldGrid(cells: cells) }
             // At least 1 m per side, so a straight run still maps.
             let w = max(maxX - minX, 1)
             let h = max(maxY - minY, 1)
@@ -43,6 +43,6 @@ enum FieldMap {
             let row = min(Int(b * Double(rows)), rows - 1)
             cells[row][col] += max(dt, 0)
         }
-        return Grid(cells: cells)
+        return FieldGrid(cells: cells)
     }
 }
