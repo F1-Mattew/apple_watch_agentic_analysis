@@ -21,6 +21,20 @@ public enum SessionFiles {
         return paths
     }
 
+    /// True once the iPhone confirmed the whole session.
+    public static func isTransferred(_ sessionDir: URL) -> Bool {
+        FileManager.default.fileExists(atPath: sessionDir.appendingPathComponent(transferredMarker).path)
+    }
+
+    /// Deletes the raw streams of a confirmed session. Keeps the manifest.
+    /// Safe to call again if a previous cleanup was interrupted.
+    public static func removeRawData(in sessionDir: URL) {
+        guard isTransferred(sessionDir) else { return }
+        for kind in SensorKind.allCases {
+            try? FileManager.default.removeItem(at: sessionDir.appendingPathComponent(kind.rawValue))
+        }
+    }
+
     /// True when every expected file is present.
     public static func isComplete(_ sessionDir: URL, expected: [String]) -> Bool {
         expected.allSatisfy {

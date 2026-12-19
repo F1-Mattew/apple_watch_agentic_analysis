@@ -39,10 +39,13 @@ final class WatchTransfer: NSObject, WCSessionDelegate {
     }
 
     /// Sends finished sessions the iPhone has not confirmed yet.
+    /// Also finishes a cleanup cut short when the app was stopped.
     func sendPending() {
         for manifest in SessionStore.list(root: root) where manifest.endDate != nil {
             let dir = root.appendingPathComponent(manifest.id.uuidString)
-            if !FileManager.default.fileExists(atPath: dir.appendingPathComponent(SessionFiles.transferredMarker).path) {
+            if SessionFiles.isTransferred(dir) {
+                SessionFiles.removeRawData(in: dir)
+            } else {
                 send(sessionDir: dir)
             }
         }
@@ -68,8 +71,6 @@ final class WatchTransfer: NSObject, WCSessionDelegate {
 
         // Keep the manifest so the session still shows up; free the raw data.
         fm.createFile(atPath: dir.appendingPathComponent(SessionFiles.transferredMarker).path, contents: nil)
-        for kind in SensorKind.allCases {
-            try? fm.removeItem(at: dir.appendingPathComponent(kind.rawValue))
-        }
+        SessionFiles.removeRawData(in: dir)
     }
 }
