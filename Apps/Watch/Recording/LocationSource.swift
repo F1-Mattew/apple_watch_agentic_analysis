@@ -43,7 +43,7 @@ final class LocationSource: NSObject, CLLocationManagerDelegate {
             ])
         }
         store?.append(.location, samples)
-        onLocations?(locations)
+        onLocations?(locations.filter { clock.time(date: $0.timestamp) != nil })
     }
 
     func locationManager(_ manager: CLLocationManager, didUpdateHeading heading: CLHeading) {
