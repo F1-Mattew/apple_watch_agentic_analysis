@@ -6,11 +6,11 @@ final class AltitudeSource {
     private let altimeter = CMAltimeter()
     private let queue = OperationQueue()
 
-    func start(uptimeAtStart t0: TimeInterval, store: SessionStore) {
+    func start(clock: SessionClock, store: SessionStore) {
         guard CMAltimeter.isRelativeAltitudeAvailable() else { return }
         altimeter.startRelativeAltitudeUpdates(to: queue) { data, _ in
             guard let data else { return }
-            store.append(.altitude, [Sample(time: data.timestamp - t0, values: [
+            store.append(.altitude, [Sample(time: clock.time(motionTimestamp: data.timestamp), values: [
                 data.relativeAltitude.doubleValue,
                 data.pressure.doubleValue,
             ])])

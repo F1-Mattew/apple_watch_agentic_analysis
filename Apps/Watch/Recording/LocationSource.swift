@@ -5,11 +5,11 @@ import Core
 final class LocationSource: NSObject, CLLocationManagerDelegate {
     private let manager = CLLocationManager()
     private var store: SessionStore?
-    private var startDate = Date()
+    private var clock: SessionClock?
 
-    func start(gps: Bool, compass: Bool, startDate: Date, store: SessionStore) {
+    func start(gps: Bool, compass: Bool, clock: SessionClock, store: SessionStore) {
         self.store = store
-        self.startDate = startDate
+        self.clock = clock
         manager.delegate = self
         if gps {
             manager.desiredAccuracy = kCLLocationAccuracyBest
@@ -29,8 +29,11 @@ final class LocationSource: NSObject, CLLocationManagerDelegate {
     }
 
     func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
-        let samples = locations.map { l in
-            Sample(time: l.timestamp.timeIntervalSince(startDate), values: [
+        guard let clock else { return }
+        // The first fix can be a cached one from before the session.
+        let samples = locations.compactMap { l -> Sample? in
+            guard let time = clock.time(date: l.timestamp) else { return nil }
+            return Sample(time: time, values: [
                 l.coordinate.latitude, l.coordinate.longitude, l.altitude,
                 l.horizontalAccuracy, l.verticalAccuracy,
                 l.speed, l.course, l.speedAccuracy,
@@ -40,7 +43,8 @@ final class LocationSource: NSObject, CLLocationManagerDelegate {
     }
 
     func locationManager(_ manager: CLLocationManager, didUpdateHeading heading: CLHeading) {
-        let sample = Sample(time: heading.timestamp.timeIntervalSince(startDate), values: [
+        guard let time = clock?.time(date: heading.timestamp) else { return }
+        let sample = Sample(time: time, values: [
             heading.magneticHeading, heading.trueHeading, heading.headingAccuracy,
         ])
         store?.append(.heading, [sample])

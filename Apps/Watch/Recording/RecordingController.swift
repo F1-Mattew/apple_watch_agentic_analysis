@@ -96,6 +96,7 @@ final class RecordingController: ObservableObject {
         let start = startDate
         // Motion timestamps are device uptime. Find uptime at session start.
         let uptimeAtStart = ProcessInfo.processInfo.systemUptime - Date().timeIntervalSince(start)
+        let clock = SessionClock(startDate: start, uptimeAtStart: uptimeAtStart)
 
         workout.onHeartRate = { [weak self] date, bpm in
             store.append(.heartRate, [Sample(time: date.timeIntervalSince(start), values: [bpm])])
@@ -103,10 +104,10 @@ final class RecordingController: ObservableObject {
         }
         motion.start(rates: plan.rates, uptimeAtStart: uptimeAtStart, store: store)
         if plan.barometer {
-            altitude.start(uptimeAtStart: uptimeAtStart, store: store)
+            altitude.start(clock: clock, store: store)
         }
         if plan.gps || plan.compass {
-            location.start(gps: plan.gps, compass: plan.compass, startDate: start, store: store)
+            location.start(gps: plan.gps, compass: plan.compass, clock: clock, store: store)
         }
         logBattery()
     }
