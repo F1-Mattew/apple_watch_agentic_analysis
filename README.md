@@ -5,7 +5,7 @@ it can during a session. On the iPhone, you ask an AI agent the question you
 care about, and it builds the analysis for you. One app instead of one app
 per sport.
 
-**Status:** milestone M0 (project skeleton). Nothing is recorded yet.
+**Status:** milestone M1 (raw recorder on the watch). Data stays on the watch for now; transfer comes in M2.
 
 ## Targets
 

@@ -39,3 +39,13 @@ Run `xcodegen generate` again after pulling changes to `project.yml`.
 M0 is done when both apps open and show all three permissions as granted.
 On a Series 8 the watch screen should show **Accelerometer 800 Hz** and
 **Device motion 200 Hz**.
+
+## 5. Record a session (M1)
+
+1. On the watch, pick an activity, tap the mode to change it, then **Start**.
+2. Swipe left for **Mark**, right for **End**.
+3. After the session, open **Sessions** to see size, MB per hour,
+   battery % per hour and gaps for each stream.
+
+M1 is done when 1 h of football records with 0 gaps, with battery and
+volume noted for each capture mode.
