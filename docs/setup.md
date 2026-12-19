@@ -62,9 +62,12 @@ Don't set the team in Xcode's UI: it is lost on the next generate. Use `Local.xc
 ## 4. Prepare the devices
 
 - iPhone: plug it into the Mac, tap **Trust**. Then Settings > Privacy & Security > Developer Mode > On (restart).
-- Watch: keep it paired, unlocked and on the same Wi-Fi as the Mac.
-  Xcode > Window > Devices and Simulators should list it. Then on the watch:
-  Settings > Privacy & Security > Developer Mode > On (restart).
+- Watch (watchOS 26): it pairs with the Mac through the iPhone.
+  1. Keep the watch on your wrist. Unlock the watch **and** the iPhone.
+  2. Plug in the iPhone. Tap **Trust** on the watch when it asks.
+  3. Check that `xcrun devicectl list devices` lists the watch.
+  4. On the watch: Settings > Privacy & Security > Developer Mode > On (restart).
+     This option only appears once the Mac has found the watch.
 
 ## 5. Run
 
@@ -89,6 +92,10 @@ but the simulator has no real sensors, so recordings stay empty.
 - **"The maximum number of apps for free development profiles has been reached"**:
   delete another app you installed from Xcode, then Run again.
 - **App won't open after a week**: the free profile expired. Plug in and Run again.
+- **Watch not listed, or no Developer Mode on it**: unlock both devices, unplug the
+  iPhone for 10 seconds and plug it back in. If you just tapped **Trust** on the watch,
+  do it once more: the Mac seems to ask the watch only once per connection.
+  Seen with Xcode 27.3 and a Series 8 on watchOS 26.6.
 - **Watch app stuck on "Installing"**: restart the watch and the iPhone, then Run the `WatchApp` scheme directly.
 
 ## 6. Record a session (M1)
