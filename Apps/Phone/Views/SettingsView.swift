@@ -1,14 +1,13 @@
 import SwiftUI
 import Core
 
-/// M0 screen: permissions, phone capabilities and capture modes.
-struct PhoneHomeView: View {
+/// Permissions, capture modes and phone capabilities.
+struct SettingsView: View {
     @StateObject private var permissions = PermissionsModel()
     @State private var capabilities: DeviceCapabilities?
 
     var body: some View {
-        NavigationStack {
-            List {
+        List {
                 Section {
                     PermissionsList(model: permissions)
                     if !permissions.allGranted {
@@ -33,9 +32,8 @@ struct PhoneHomeView: View {
                         CapabilitiesList(capabilities: capabilities)
                     }
                 }
-            }
-            .navigationTitle("Agentic Watch")
         }
+        .navigationTitle("Settings")
         .onAppear {
             capabilities = CapabilityDetector.detect()
             permissions.refresh()
@@ -50,5 +48,5 @@ struct PhoneHomeView: View {
 }
 
 #Preview {
-    PhoneHomeView()
+    NavigationStack { SettingsView() }
 }

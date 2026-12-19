@@ -33,3 +33,15 @@ public enum SessionFiles {
         !path.isEmpty && !path.hasPrefix("/") && !path.split(separator: "/").contains("..")
     }
 }
+
+/// Keys shared by the watch and iPhone for WatchConnectivity.
+public enum TransferKey {
+    /// File metadata: session id.
+    public static let session = "session"
+    /// File metadata: path relative to the session folder.
+    public static let path = "path"
+    /// Manifest metadata: every path of the session.
+    public static let expected = "expected"
+    /// User info sent by the iPhone: id of a fully received session.
+    public static let ack = "ack"
+}

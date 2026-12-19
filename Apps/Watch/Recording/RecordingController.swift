@@ -27,6 +27,10 @@ final class RecordingController: ObservableObject {
     private var timer: Timer?
     private var ticks = 0
 
+    init() {
+        WatchTransfer.shared.activate()
+    }
+
     /// Sessions live in Application Support/Sessions.
     static var sessionsRoot: URL {
         URL.applicationSupportDirectory.appendingPathComponent("Sessions")
@@ -88,6 +92,7 @@ final class RecordingController: ObservableObject {
         logBattery()
         await workout.end(at: end)
         let final = store.finish(endDate: end, batteryEnd: Self.battery())
+        WatchTransfer.shared.send(sessionDir: store.directory)
         self.store = nil
         WKInterfaceDevice.current().play(.stop)
         state = .finished(final)
@@ -118,6 +123,7 @@ final class RecordingController: ObservableObject {
             altitude.start(clock: clock, store: store)
         }
         if plan.gps || plan.compass {
+            location.onLocations = { [workout] in workout.addRoute($0) }
             location.start(gps: plan.gps, compass: plan.compass, clock: clock, store: store)
         }
         logBattery()

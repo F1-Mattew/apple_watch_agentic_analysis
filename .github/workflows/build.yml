@@ -23,7 +23,7 @@ jobs:
       - name: Check Parquet export with pyarrow
         run: |
           apt-get update -qq && apt-get install -y -qq python3-pip > /dev/null
-          pip3 install -q pyarrow
+          PIP_BREAK_SYSTEM_PACKAGES=1 pip3 install -q pyarrow
           python3 tools/check_parquet.py /tmp/parquet-fixture
 
   # iPhone + Watch apps, built for the simulator without signing.
