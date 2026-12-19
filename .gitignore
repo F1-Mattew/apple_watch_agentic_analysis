@@ -16,3 +16,7 @@ xcuserdata/
 Config/Local.xcconfig
 
 .DS_Store
+
+# Written by XcodeGen from project.yml
+Config/*/Info.plist
+Config/*/*.entitlements
