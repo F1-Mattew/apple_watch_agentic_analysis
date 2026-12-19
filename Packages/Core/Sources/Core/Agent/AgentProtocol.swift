@@ -12,8 +12,8 @@ public enum Agent {
 
     // MARK: Prompt
 
-    /// Fixed part of the prompt (cached by the API across turns).
-    public static let systemPrompt: String = {
+    /// Signals, primitives and display rules, shared by every agent prompt.
+    public static let catalogDescription: String = {
         let primitives = Catalog.all.map { p in
             let params = p.params.sorted { $0.key < $1.key }.map { "    - \($0.key): \($0.value)" }.joined(separator: "\n")
             return "- \(p.id): \(p.summary)" + (params.isEmpty ? "" : "\n" + params)
@@ -22,20 +22,8 @@ public enum Agent {
         let example = String(data: (try? JSONEncoder().encode(DefaultCards.all.first { $0.id == "football-sprints" }!.steps)) ?? Data(), encoding: .utf8) ?? ""
 
         return """
-        You help an amateur athlete analyze sessions recorded on their Apple Watch.
-        You never compute numbers yourself and you never see raw sensor data. Instead you build an
-        analysis card from the primitives below and call the \(toolName) tool. The app runs the card
-        on the real data and sends you the result.
-
-        How to answer:
-        - If the question can be answered with the primitives, call \(toolName). Pick sensible thresholds
-          and say which ones in `explanation`.
-        - After the result comes back, reply in one or two short sentences, in the user's language.
-          If the result looks wrong or empty, adjust the card and call the tool again.
-        - If the data needed was not recorded (see the session summary), say so and suggest what to
-          record next time. Do not invent a card that cannot work.
-        - Steps run in order; each reads the previous step's value. Split steps (split_halves,
-          split_by_marker, effort_rest) must come before a step using group_by "segment".
+        Steps run in order; each reads the previous step's value. Split steps (split_halves,
+        split_by_marker, effort_rest) must come before a step using group_by "segment".
 
         Signals (for the `signal` primitive):
         \(signals)
@@ -50,6 +38,24 @@ public enum Agent {
         before display (3.6 for m/s to km/h, 0.001 for m to km, 1/60 for s to min).
         """
     }()
+
+    /// Fixed part of the prompt (cached by the API across turns).
+    public static let systemPrompt = """
+        You help an amateur athlete analyze sessions recorded on their Apple Watch.
+        You never compute numbers yourself and you never see raw sensor data. Instead you build an
+        analysis card from the primitives below and call the \(toolName) tool. The app runs the card
+        on the real data and sends you the result.
+
+        How to answer:
+        - If the question can be answered with the primitives, call \(toolName). Pick sensible thresholds
+          and say which ones in `explanation`.
+        - After the result comes back, reply in one or two short sentences, in the user's language.
+          If the result looks wrong or empty, adjust the card and call the tool again.
+        - If the data needed was not recorded (see the session summary), say so and suggest what to
+          record next time. Do not invent a card that cannot work.
+
+        \(catalogDescription)
+        """
 
     /// What the agent learns about a session. Summary only, never samples.
     public static func sessionSummary(_ m: SessionManifest) -> String {
@@ -175,20 +181,21 @@ public enum Agent {
         return h
     }
 
-    public static func requestBody(messages: [JSONValue], settings: Settings) throws -> Data {
+    public static func requestBody(messages: [JSONValue], settings: Settings,
+                                   system: String = Agent.systemPrompt, tool: JSONValue = Agent.tool) throws -> Data {
         var body: [String: JSONValue]
         switch settings.format {
         case .anthropic:
             body = [
                 "model": .string(settings.model),
                 "max_tokens": 16000,
-                "system": .string(systemPrompt),
+                "system": .string(system),
                 "tools": [tool],
                 "messages": .array(messages),
             ]
             // Anthropic-only options. Local servers (Ollama, llama.cpp) get the plain request.
             if settings.usesAnthropicAPI {
-                body["system"] = [["type": "text", "text": .string(systemPrompt), "cache_control": ["type": "ephemeral"]]]
+                body["system"] = [["type": "text", "text": .string(system), "cache_control": ["type": "ephemeral"]]]
                 body["tool_choice"] = ["type": "auto"]
                 body["output_config"] = ["effort": "medium"]
                 body["fallbacks"] = "default"
@@ -202,7 +209,7 @@ public enum Agent {
             body = [
                 "model": .string(settings.model),
                 "max_tokens": 8000,
-                "messages": .array([["role": "system", "content": .string(systemPrompt)]] + messages),
+                "messages": .array([["role": "system", "content": .string(system)]] + messages),
                 "tools": [["type": "function", "function": function]],
                 "tool_choice": "auto",
             ]
@@ -248,7 +255,7 @@ public enum Agent {
         case badResponse
     }
 
-    public static func parse(_ data: Data, status: Int, format: Format = .anthropic) throws -> Reply {
+    public static func parse(_ data: Data, status: Int, format: Format = .anthropic, toolName: String = Agent.toolName) throws -> Reply {
         let json = try? JSONDecoder().decode(JSONValue.self, from: data)
         guard (200..<300).contains(status) else {
             // Gemini wraps errors in an array.
@@ -257,10 +264,10 @@ public enum Agent {
             throw APIError.http(status: status, type: type, message: error?["message"]?.string)
         }
         guard let json else { throw APIError.badResponse }
-        return format == .anthropic ? try parseAnthropic(json) : try parseOpenAI(json)
+        return format == .anthropic ? try parseAnthropic(json, toolName) : try parseOpenAI(json, toolName)
     }
 
-    private static func parseAnthropic(_ json: JSONValue) throws -> Reply {
+    private static func parseAnthropic(_ json: JSONValue, _ toolName: String) throws -> Reply {
         guard let content = json["content"]?.array else { throw APIError.badResponse }
         let stop = json["stop_reason"]?.string
         if stop == "refusal" { throw APIError.refusal }
@@ -281,7 +288,7 @@ public enum Agent {
                      text: text.joined(separator: "\n"), toolCalls: calls, stopReason: stop)
     }
 
-    private static func parseOpenAI(_ json: JSONValue) throws -> Reply {
+    private static func parseOpenAI(_ json: JSONValue, _ toolName: String) throws -> Reply {
         guard let choice = json["choices"]?.array?.first, let message = choice["message"] else { throw APIError.badResponse }
         var calls: [(id: String, input: JSONValue)] = []
         for call in message["tool_calls"]?.array ?? [] {
