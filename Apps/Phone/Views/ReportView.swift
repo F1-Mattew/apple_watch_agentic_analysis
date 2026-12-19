@@ -2,11 +2,12 @@ import SwiftUI
 import Charts
 import Core
 
-/// Session report: runs the activity's cards on the recorded data.
+/// Session report: runs the default cards and the ones kept from the agent.
 struct ReportView: View {
     let session: SessionManifest
     let directory: URL
 
+    @State private var data: SessionData?
     @State private var results: [CardResult]?
     @State private var loadError: String?
 
@@ -16,9 +17,22 @@ struct ReportView: View {
                 LazyVStack(spacing: 12) {
                     if results.isEmpty {
                         ContentUnavailableView("No cards yet", systemImage: "rectangle.stack",
-                                               description: Text("Free sessions have no default cards. Ask the agent for one (coming in M4)."))
+                                               description: Text("Free sessions have no default cards. Ask the agent for one."))
                     }
-                    ForEach(results) { CardView(result: $0) }
+                    ForEach(results) { result in
+                        CardView(result: result)
+                            .contextMenu {
+                                if result.isUserCard {
+                                    Button("Remove card", systemImage: "trash", role: .destructive) { remove(result.spec) }
+                                }
+                            }
+                    }
+                    NavigationLink {
+                        ChatView(session: session, directory: directory)
+                    } label: {
+                        Label("Ask the agent for a new card", systemImage: "sparkles")
+                    }
+                    .padding(.top, 8)
                 }
                 .padding()
             } else if let loadError {
@@ -29,23 +43,37 @@ struct ReportView: View {
             }
         }
         .navigationTitle("Report")
+        // Runs again when coming back from the chat, to show kept cards.
         .task { await load() }
     }
 
+    private var specs: [AnalysisSpec] {
+        DefaultCards.cards(forSession: session.plan.activity) + AgentConfig.userCards.load(session.plan.activity)
+    }
+
     private func load() async {
-        let session = session
         let directory = directory
+        let specs = specs
+        let cached = data
         do {
             // Reading an hour of 800 Hz data takes a moment: keep it off the main thread.
-            results = try await Task.detached {
-                let data = try SessionData.load(from: directory)
-                return DefaultCards.cards(forSession: session.plan.activity).map { spec in
+            let (loaded, cards) = try await Task.detached {
+                let data = try cached ?? SessionData.load(from: directory)
+                let cards = specs.map { spec in
                     CardResult(spec: spec, value: Result { try AnalysisEngine.run(spec, on: data) })
                 }
+                return (data, cards)
             }.value
+            data = loaded
+            results = cards
         } catch {
             loadError = error.localizedDescription
         }
+    }
+
+    private func remove(_ spec: AnalysisSpec) {
+        try? AgentConfig.userCards.remove(id: spec.id, activity: session.plan.activity)
+        results?.removeAll { $0.id == spec.id }
     }
 }
 
@@ -53,6 +81,8 @@ struct CardResult: Identifiable {
     let spec: AnalysisSpec
     let value: Result<AnalysisValue, Error>
     var id: String { spec.id }
+    /// Kept from the agent, so the user can remove it.
+    var isUserCard: Bool { spec.id.hasPrefix("user-") }
 }
 
 /// One card: a big number, a bar chart or a heat map.

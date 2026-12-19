@@ -18,6 +18,11 @@ struct SessionDetailView: View {
                 } label: {
                     Label("Report", systemImage: "chart.bar.doc.horizontal")
                 }
+                NavigationLink {
+                    ChatView(session: session, directory: directory)
+                } label: {
+                    Label("Ask the agent", systemImage: "sparkles")
+                }
             }
 
             Section {
