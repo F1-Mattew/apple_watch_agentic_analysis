@@ -36,7 +36,7 @@ final class RecordingController: ObservableObject {
         URL.applicationSupportDirectory.appendingPathComponent("Sessions")
     }
 
-    func start(activity: ActivityKind, mode: CaptureMode) async {
+    func start(activity: ActivityKind, mode: CaptureMode, calibration: FieldCalibration? = nil) async {
         guard case .idle = state else { return }
         state = .starting
 
@@ -45,7 +45,8 @@ final class RecordingController: ObservableObject {
         let date = Date()
 
         do {
-            let manifest = SessionManifest(plan: plan, capabilities: capabilities, startDate: date, batteryStart: Self.battery())
+            var manifest = SessionManifest(plan: plan, capabilities: capabilities, startDate: date, batteryStart: Self.battery())
+            manifest.calibration = calibration
             let store = try SessionStore(root: Self.sessionsRoot, manifest: manifest)
             self.store = store
             startDate = date
