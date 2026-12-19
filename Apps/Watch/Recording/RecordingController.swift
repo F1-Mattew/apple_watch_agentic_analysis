@@ -59,11 +59,22 @@ final class RecordingController: ObservableObject {
         }
     }
 
-    func mark() {
-        guard let store else { return }
+    /// Saves the current moment. Returns the marker's index.
+    @discardableResult
+    func mark() -> Int? {
+        guard let store else { return nil }
         store.mark(Marker(time: Date().timeIntervalSince(startDate)))
         live = store.snapshot
-        WKInterfaceDevice.current().play(.click)
+        // Strong enough to feel while moving.
+        WKInterfaceDevice.current().play(.success)
+        return live.map { $0.markers.count - 1 }
+    }
+
+    func annotate(markerAt index: Int, label: String) {
+        guard let store else { return }
+        store.annotate(markerAt: index, label: label)
+        live = store.snapshot
+        WKInterfaceDevice.current().play(.success)
     }
 
     func stop() async {

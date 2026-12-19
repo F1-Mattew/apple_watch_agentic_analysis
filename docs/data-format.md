@@ -14,6 +14,9 @@ One folder per session on the watch, in `Application Support/Sessions`:
   battery/0000.bin
 ```
 
+Each marker has a `time` (seconds since session start) and an optional `label`,
+the note typed or dictated with **Annotate**.
+
 ## Chunk file (.bin), little endian
 
 | Bytes | Field |

@@ -101,7 +101,7 @@ but the simulator has no real sensors, so recordings stay empty.
 ## 6. Record a session (M1)
 
 1. On the watch, pick an activity, tap the mode to change it, then **Start**.
-2. Swipe left for **Mark**, right for **End**.
+2. Swipe left for **Mark** and **Annotate** (dictate or type a note), right for **End**.
 3. After the session, open **Sessions** to see size, MB per hour,
    battery % per hour and gaps for each stream.
 

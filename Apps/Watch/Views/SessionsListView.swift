@@ -58,6 +58,18 @@ struct SessionDetailView: View {
                 LabeledContent("Marks", value: "\(manifest.markers.count)")
                 LabeledContent("Gaps", value: "\(manifest.totalGaps)")
             }
+            if !manifest.markers.isEmpty {
+                Section("Marks") {
+                    ForEach(Array(manifest.markers.enumerated()), id: \.offset) { index, marker in
+                        VStack(alignment: .leading) {
+                            Text(marker.label ?? "Mark \(index + 1)")
+                            Text(Duration.seconds(marker.time).formatted(.time(pattern: .minuteSecond)))
+                                .font(.caption2)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                }
+            }
             Section("Streams") {
                 ForEach(SensorKind.allCases, id: \.self) { kind in
                     if let stats = manifest.streams[kind] {
