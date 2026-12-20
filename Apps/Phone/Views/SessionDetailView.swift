@@ -19,6 +19,11 @@ struct SessionDetailView: View {
                     Label("Report", systemImage: "chart.bar.doc.horizontal")
                 }
                 NavigationLink {
+                    SensorChartsView(session: session, directory: directory)
+                } label: {
+                    Label("Sensor charts", systemImage: "waveform.path.ecg")
+                }
+                NavigationLink {
                     ChatView(session: session, directory: directory)
                 } label: {
                     Label("Ask the agent", systemImage: "sparkles")
