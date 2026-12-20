@@ -151,3 +151,10 @@ The widget is a third App ID for the free account (limit 10 new App IDs per week
 
 M5 is done when a session is started, followed and ended in 3 gestures:
 tap the complication, swipe to **End**, tap.
+
+## 11. Sensor charts
+
+On the iPhone, open a session > **Sensor charts**: heart rate, speed, acceleration,
+movement intensity, wrist rotation, altitude, compass and battery over time, for every
+sensor that was recorded. Marks show as orange dashed lines. Motion charts show the
+peaks of each time slice, so short efforts stay visible.
