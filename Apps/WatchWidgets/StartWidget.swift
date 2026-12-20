@@ -34,9 +34,11 @@ struct StartProvider: AppIntentTimelineProvider {
     /// The watch has no widget editor: offer one widget per activity.
     func recommendations() -> [AppIntentRecommendation<StartWidgetIntent>] {
         ActivityOption.allCases.map { option in
-            var intent = StartWidgetIntent()
+            let intent = StartWidgetIntent()
             intent.activity = option
-            return AppIntentRecommendation(intent: intent, description: "Start \(option.kind.title)")
+            // Plain string: WidgetKit crashes on localized text with a value inside.
+            let label: String = "Start " + option.kind.title
+            return AppIntentRecommendation(intent: intent, description: label)
         }
     }
 }
