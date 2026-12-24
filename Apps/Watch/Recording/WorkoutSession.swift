@@ -80,6 +80,7 @@ extension ActivityKind {
         switch self {
         case .football: .soccer
         case .basketball: .basketball
+        case .snow: .snowboarding
         case .free: .other
         }
     }

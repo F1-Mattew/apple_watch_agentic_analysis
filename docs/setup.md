@@ -158,3 +158,16 @@ On the iPhone, open a session > **Sensor charts**: heart rate, speed, accelerati
 movement intensity, wrist rotation, altitude, compass and battery over time, for every
 sensor that was recorded. Marks show as orange dashed lines. Motion charts show the
 peaks of each time slice, so short efforts stay visible.
+
+## 12. Snowboard
+
+On the watch, pick **Snowboard** > **Start** once, and leave it on all day.
+
+- **Lifts pause by themselves**: after a 20 m climb, motion and GPS stop. They start
+  again after 8 m of descent. The watch taps each time.
+- **Pause / Resume**: swipe right, for lunch or a break. If you forget to resume,
+  the next descent does it.
+- On the lift, the middle page shows the last run: descent, top speed, time, air.
+- **End** asks to confirm. If the app stops before that, the session is saved
+  and sent the next time it opens.
+- Report: runs, descent, speed and time per run, time on lifts, jumps (approximate).

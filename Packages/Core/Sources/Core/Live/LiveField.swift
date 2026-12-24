@@ -10,6 +10,9 @@ public enum LiveField: String, CaseIterable, Codable, Sendable {
     case sprints
     case jumps
     case bestJump
+    case runs
+    case drop
+    case air
     case marks
 
     public var title: String {
@@ -22,6 +25,9 @@ public enum LiveField: String, CaseIterable, Codable, Sendable {
         case .sprints: "Sprints"
         case .jumps: "Jumps"
         case .bestJump: "Best jump"
+        case .runs: "Runs"
+        case .drop: "Total descent"
+        case .air: "Best air"
         case .marks: "Marks"
         }
     }
@@ -34,6 +40,9 @@ public enum LiveField: String, CaseIterable, Codable, Sendable {
         case .speed, .topSpeed: "speedometer"
         case .sprints: "bolt.fill"
         case .jumps, .bestJump: "arrow.up.to.line"
+        case .runs: "figure.snowboarding"
+        case .drop: "arrow.down.right"
+        case .air: "wind"
         case .marks: "flag.fill"
         }
     }
@@ -41,6 +50,11 @@ public enum LiveField: String, CaseIterable, Codable, Sendable {
     /// Needs GPS, so hidden for indoor sports.
     public var needsGPS: Bool {
         [.distance, .speed, .topSpeed, .sprints].contains(self)
+    }
+
+    /// Only makes sense on snow.
+    public var snowOnly: Bool {
+        [.runs, .drop, .air].contains(self)
     }
 
     /// Text for the watch, e.g. "12:04", "142 bpm", "3.2 km", "18 km/h".
@@ -57,6 +71,9 @@ public enum LiveField: String, CaseIterable, Codable, Sendable {
         case .sprints: return "\(m.sprints)"
         case .jumps: return "\(m.jumps)"
         case .bestJump: return String(format: "%.0f cm", m.bestJump * 100)
+        case .runs: return "\(m.runs.count) runs"
+        case .drop: return String(format: "%.0f m", m.drop)
+        case .air: return String(format: "%.1f s", m.bestAir)
         case .marks: return "\(m.marks)"
         }
     }
@@ -65,12 +82,13 @@ public enum LiveField: String, CaseIterable, Codable, Sendable {
         switch activity {
         case .football: [.elapsed, .heartRate, .sprints, .distance]
         case .basketball: [.elapsed, .heartRate, .jumps, .bestJump]
+        case .snow: [.speed, .drop, .runs, .heartRate]
         case .free: [.elapsed, .heartRate, .distance, .marks]
         }
     }
 
     public static func available(for activity: ActivityKind) -> [LiveField] {
-        allCases.filter { activity.usesGPS || !$0.needsGPS }
+        allCases.filter { (activity.usesGPS || !$0.needsGPS) && (activity == .snow || !$0.snowOnly) }
     }
 }
 

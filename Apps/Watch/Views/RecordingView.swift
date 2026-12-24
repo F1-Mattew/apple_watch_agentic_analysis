@@ -9,7 +9,10 @@ struct RecordingView: View {
     var body: some View {
         TabView(selection: $page) {
             ControlsPage().tag(0)
-            MetricsPage().tag(1)
+            Group {
+                if recorder.isPaused { PausedPage() } else { MetricsPage() }
+            }
+            .tag(1)
             MarkPage().tag(2)
         }
         .tabViewStyle(.page)
@@ -18,15 +21,75 @@ struct RecordingView: View {
 
 private struct ControlsPage: View {
     @EnvironmentObject private var recorder: RecordingController
+    @State private var confirmEnd = false
 
     var body: some View {
-        Button(role: .destructive) {
-            Task { await recorder.stop() }
+        VStack(spacing: 8) {
+            if recorder.canPause { PauseButton() }
+            Button(role: .destructive) {
+                confirmEnd = true
+            } label: {
+                Label("End", systemImage: "stop.fill")
+                    .frame(maxWidth: .infinity)
+            }
+            .tint(.red)
+        }
+        // A sleeve or a wet screen must not end the day.
+        .confirmationDialog("End the session?", isPresented: $confirmEnd) {
+            Button("End", role: .destructive) {
+                Task { await recorder.stop() }
+            }
+        }
+    }
+}
+
+private struct PauseButton: View {
+    @EnvironmentObject private var recorder: RecordingController
+
+    var body: some View {
+        Button {
+            recorder.togglePause()
         } label: {
-            Label("End", systemImage: "stop.fill")
+            Label(recorder.isPaused ? "Resume" : "Pause", systemImage: recorder.isPaused ? "play.fill" : "pause.fill")
                 .frame(maxWidth: .infinity)
         }
-        .tint(.red)
+        .tint(recorder.isPaused ? .green : .yellow)
+    }
+}
+
+/// On the lift: how the last run went.
+private struct PausedPage: View {
+    @EnvironmentObject private var recorder: RecordingController
+
+    var body: some View {
+        let m = recorder.metrics
+        VStack(alignment: .leading, spacing: 2) {
+            Label(m.phase == .lift ? "Lift" : "Paused", systemImage: m.phase == .lift ? "cablecar.fill" : "pause.fill")
+                .font(.caption)
+                .foregroundStyle(.yellow)
+            if let run = m.runs.last {
+                Text("Run \(m.runs.count) · \(Int(run.drop)) m")
+                    .font(.system(.title3, design: .rounded).bold())
+                Text(String(format: "%.0f km/h%@", run.topSpeed * 3.6, isBest(run, in: m.runs) ? " · best!" : ""))
+                    .foregroundStyle(.green)
+                Text(Duration.seconds(run.duration).formatted(.time(pattern: .minuteSecond))
+                    + (run.bestAir > 0 ? String(format: " · air %.1f s", run.bestAir) : ""))
+                Text("Total \(Int(m.drop)) m")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            } else {
+                Text("Starts again on the way down")
+                    .font(.caption)
+            }
+            Spacer(minLength: 2)
+            PauseButton()
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// Fastest run of the day, once there is something to compare.
+    private func isBest(_ run: SnowRun, in runs: [SnowRun]) -> Bool {
+        runs.count > 1 && run.topSpeed > (runs.dropLast().map(\.topSpeed).max() ?? 0)
     }
 }
 
@@ -62,7 +125,7 @@ private struct MetricsPage: View {
         switch field {
         case .elapsed: .yellow
         case .heartRate: .red
-        case .sprints, .jumps, .bestJump: .green
+        case .sprints, .jumps, .bestJump, .runs, .drop, .air: .green
         default: .primary
         }
     }

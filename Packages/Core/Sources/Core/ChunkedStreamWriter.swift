@@ -11,6 +11,8 @@ final class ChunkedStreamWriter {
     let gapThreshold: Double?
 
     private(set) var stats = StreamStats()
+    /// Set by a pause, so the hole is not counted as a gap.
+    var afterPause = false
     private var chunkIndex: Int?
     private var buffer = Data()
     private var lastFlushTime: Double = 0
@@ -37,7 +39,8 @@ final class ChunkedStreamWriter {
         }
         let start = Double(index) * chunkDuration
         ChunkFormat.appendRecord(sample, kind: kind, chunkStart: start, to: &buffer)
-        stats.add(time: sample.time, gapThreshold: gapThreshold)
+        stats.add(time: sample.time, gapThreshold: gapThreshold, afterPause: afterPause)
+        afterPause = false
 
         if sample.time - lastFlushTime >= flushInterval {
             try flush()

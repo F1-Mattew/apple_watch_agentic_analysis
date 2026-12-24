@@ -114,6 +114,76 @@ public enum DefaultCards {
         "display": { "type": "number", "title": "Workload", "unit": "per min" }
       },
       {
+        "id": "snow-count", "version": 1, "activity": "snow",
+        "steps": [
+          { "primitive": "snow_runs", "params": { "measure": "count" } }
+        ],
+        "display": { "type": "number", "title": "Runs" }
+      },
+      {
+        "id": "snow-drop", "version": 1, "activity": "snow",
+        "steps": [
+          { "primitive": "snow_runs", "params": { "measure": "drop" } }
+        ],
+        "display": { "type": "number", "title": "Total descent", "unit": "m" }
+      },
+      {
+        "id": "snow-top-speed", "version": 1, "activity": "snow",
+        "steps": [
+          { "primitive": "snow_runs", "params": { "measure": "top_speed" } }
+        ],
+        "display": { "type": "number", "title": "Top speed", "unit": "km/h", "scale": 3.6 }
+      },
+      {
+        "id": "snow-distance", "version": 1, "activity": "snow",
+        "steps": [
+          { "primitive": "snow_runs", "params": { "measure": "distance" } }
+        ],
+        "display": { "type": "number", "title": "Distance ridden", "unit": "km", "scale": 0.001 }
+      },
+      {
+        "id": "snow-time", "version": 1, "activity": "snow",
+        "steps": [
+          { "primitive": "snow_runs", "params": { "measure": "time_split" } }
+        ],
+        "display": { "type": "bar", "title": "Riding and lifts", "unit": "min", "scale": 0.016666666666666666 }
+      },
+      {
+        "id": "snow-drop-by-run", "version": 1, "activity": "snow",
+        "steps": [
+          { "primitive": "snow_runs", "params": { "measure": "drop", "group_by": "run" } }
+        ],
+        "display": { "type": "bar", "title": "Descent per run", "unit": "m" }
+      },
+      {
+        "id": "snow-speed-by-run", "version": 1, "activity": "snow",
+        "steps": [
+          { "primitive": "snow_runs", "params": { "measure": "top_speed", "group_by": "run" } }
+        ],
+        "display": { "type": "bar", "title": "Top speed per run", "unit": "km/h", "scale": 3.6 }
+      },
+      {
+        "id": "snow-time-by-run", "version": 1, "activity": "snow",
+        "steps": [
+          { "primitive": "snow_runs", "params": { "measure": "duration", "group_by": "run" } }
+        ],
+        "display": { "type": "bar", "title": "Time per run", "unit": "min", "scale": 0.016666666666666666 }
+      },
+      {
+        "id": "snow-jumps", "version": 1, "activity": "snow",
+        "steps": [
+          { "primitive": "snow_runs", "params": { "measure": "jumps" } }
+        ],
+        "display": { "type": "number", "title": "Jumps (about)" }
+      },
+      {
+        "id": "snow-air", "version": 1, "activity": "snow",
+        "steps": [
+          { "primitive": "snow_runs", "params": { "measure": "best_air" } }
+        ],
+        "display": { "type": "number", "title": "Longest air", "unit": "s" }
+      },
+      {
         "id": "any-heart-rate", "version": 1,
         "steps": [
           { "primitive": "signal", "params": { "name": "hr.bpm" } },

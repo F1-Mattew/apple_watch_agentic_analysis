@@ -47,7 +47,7 @@ private let goodInput: JSONValue = [
 }
 
 @Test func builtInsAndFile() throws {
-    #expect(SessionType.builtIns.map(\.id) == ["builtin-football", "builtin-basketball", "builtin-free"])
+    #expect(SessionType.builtIns.map(\.id) == ["builtin-football", "builtin-basketball", "builtin-snow", "builtin-free"])
     #expect(SessionType.builtIn(.football).cards.count == DefaultCards.cards(forSession: .football).count)
 
     let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".json")

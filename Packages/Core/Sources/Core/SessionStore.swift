@@ -50,6 +50,28 @@ public final class SessionStore: @unchecked Sendable {
         }
     }
 
+    /// Notes a pause and writes everything to disk.
+    public func beginPause(at time: Double, automatic: Bool) {
+        locked {
+            for (kind, writer) in writers {
+                do { try writer.flush() } catch { record(error, kind: kind) }
+                // These two keep recording during a pause.
+                if kind != .altitude && kind != .heartRate { writer.afterPause = true }
+            }
+            manifest.pauses = (manifest.pauses ?? []) + [SessionPause(start: time, automatic: automatic)]
+            try? saveManifest()
+        }
+    }
+
+    public func endPause(at time: Double, byUser: Bool) {
+        locked {
+            guard let i = manifest.pauses?.indices.last, manifest.pauses?[i].end == nil else { return }
+            manifest.pauses?[i].end = time
+            manifest.pauses?[i].resumedByUser = byUser
+            try? saveManifest()
+        }
+    }
+
     /// Adds a note to an existing marker. Blank text is ignored.
     public func annotate(markerAt index: Int, label: String) {
         let text = label.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -139,6 +161,18 @@ public extension SessionStore {
                 return try? decoder.decode(SessionManifest.self, from: data)
             }
             .sorted { $0.startDate > $1.startDate }
+    }
+
+    /// Closes sessions cut short by a crash or an empty battery, so they get sent too.
+    /// Call only when nothing is recording.
+    static func finishInterrupted(root: URL) {
+        for var manifest in list(root: root) where manifest.endDate == nil {
+            let last = manifest.streams.values.compactMap(\.lastTime).max() ?? 0
+            manifest.endDate = manifest.startDate.addingTimeInterval(last)
+            manifest.errors.append("The app stopped before End")
+            let url = root.appendingPathComponent(manifest.id.uuidString).appendingPathComponent("manifest.json")
+            try? encoder.encode(manifest).write(to: url, options: .atomic)
+        }
     }
 
     static func delete(id: UUID, root: URL) throws {

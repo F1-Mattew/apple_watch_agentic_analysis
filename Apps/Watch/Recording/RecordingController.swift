@@ -17,6 +17,7 @@ final class RecordingController: ObservableObject {
     @Published private(set) var live: SessionManifest?
     @Published private(set) var metrics = LiveMetrics()
     @Published private(set) var liveSettings = LiveSettings.defaults(for: .free)
+    @Published private(set) var isPaused = false
     @Published var errorMessage: String?
 
     private let workout = WorkoutSession()
@@ -28,11 +29,17 @@ final class RecordingController: ObservableObject {
     private var timer: Timer?
     private var ticks = 0
     private var tracker: LiveTracker?
+    /// Restarts motion with the same clock. Set while recording.
+    private var startMotion: (() -> Void)?
+    /// Session time when motion last started.
+    private var motionStartedAt: TimeInterval = 0
 
     /// One instance, shared with Siri intents and the widget link.
     static let shared = RecordingController()
 
     private init() {
+        // Nothing records yet: close sessions cut short by a crash or empty battery.
+        SessionStore.finishInterrupted(root: Self.sessionsRoot)
         WatchTransfer.shared.activate()
     }
 
@@ -63,7 +70,7 @@ final class RecordingController: ObservableObject {
             let store = try SessionStore(root: Self.sessionsRoot, manifest: manifest)
             self.store = store
             startDate = date
-            startTracker(settings: LiveSettingsStore.load(type), store: store)
+            startTracker(settings: LiveSettingsStore.load(type), snow: type.base == .snow, store: store)
 
             // The workout must run before batched sensors can start.
             try await workout.start(activity: type.base, outdoor: type.gps, at: date)
@@ -90,6 +97,41 @@ final class RecordingController: ObservableObject {
         return live.map { $0.markers.count - 1 }
     }
 
+    /// Pauses only exist for snow, where lifts take half the day.
+    var canPause: Bool { live?.plan.activity == .snow }
+
+    func togglePause() {
+        guard canPause else { return }
+        if isPaused {
+            tracker?.setPaused(false)
+            resume(byUser: true)
+        } else {
+            tracker?.setPaused(true)
+            pause(automatic: false)
+        }
+        if let tracker { metrics = tracker.metrics }
+    }
+
+    /// Motion and GPS rest. Barometer and heart rate go on: they are tiny,
+    /// and the barometer tells when the next run starts.
+    private func pause(automatic: Bool) {
+        guard case .recording = state, !isPaused, let store else { return }
+        isPaused = true
+        motion.stop()
+        location.setPaused(true)
+        store.beginPause(at: Date().timeIntervalSince(startDate), automatic: automatic)
+        WKInterfaceDevice.current().play(.stop)
+    }
+
+    private func resume(byUser: Bool) {
+        guard case .recording = state, isPaused, let store else { return }
+        isPaused = false
+        store.endPause(at: Date().timeIntervalSince(startDate), byUser: byUser)
+        location.setPaused(false)
+        startMotion?()
+        WKInterfaceDevice.current().play(.start)
+    }
+
     func annotate(markerAt index: Int, label: String) {
         guard let store else { return }
         store.annotate(markerAt: index, label: label)
@@ -103,8 +145,12 @@ final class RecordingController: ObservableObject {
         motion.stop()
         location.stop()
         altitude.stop()
+        startMotion = nil
 
         let end = Date()
+        if isPaused { store.endPause(at: end.timeIntervalSince(startDate), byUser: false) }
+        isPaused = false
+        if let tracker { metrics = tracker.finish() }
         logBattery()
         await workout.end(at: end)
         let final = store.finish(endDate: end, batteryEnd: Self.battery())
@@ -134,7 +180,11 @@ final class RecordingController: ObservableObject {
         workout.onHeartRate = { date, bpm in
             store.append(.heartRate, [Sample(time: date.timeIntervalSince(start), values: [bpm])])
         }
-        motion.start(rates: plan.rates, uptimeAtStart: uptimeAtStart, store: store)
+        startMotion = { [weak self, motion] in
+            motion.start(rates: plan.rates, uptimeAtStart: uptimeAtStart, store: store)
+            self?.motionStartedAt = Date().timeIntervalSince(start)
+        }
+        startMotion?()
         if plan.barometer {
             altitude.start(clock: clock, store: store)
         }
@@ -146,12 +196,18 @@ final class RecordingController: ObservableObject {
     }
 
     /// Live values: every written sample also goes to the tracker.
-    private func startTracker(settings: LiveSettings, store: SessionStore) {
+    private func startTracker(settings: LiveSettings, snow: Bool, store: SessionStore) {
         liveSettings = settings
         metrics = LiveMetrics()
         let haptics = settings.hapticOnEvent
-        let tracker = LiveTracker(heartRateLimit: settings.heartRateLimit.map { Double($0) }) { event in
-            Task { @MainActor in Self.buzz(event, haptics: haptics) }
+        let tracker = LiveTracker(heartRateLimit: settings.heartRateLimit.map { Double($0) }, snow: snow) { event in
+            Task { @MainActor in
+                switch event {
+                case .liftStarted: Self.shared.pause(automatic: true)
+                case .descentStarted: Self.shared.resume(byUser: false)
+                default: Self.buzz(event, haptics: haptics)
+                }
+            }
         }
         self.tracker = tracker
         store.onAppend = { kind, samples in tracker.feed(kind, samples) }
@@ -180,6 +236,16 @@ final class RecordingController: ObservableObject {
         ticks += 1
         // One battery reading per minute, to measure drain per mode.
         if ticks % 60 == 0 { logBattery() }
+        if ticks % 15 == 0 { checkMotion() }
+    }
+
+    /// Snow restarts motion many times a day: try again if no data comes in.
+    private func checkMotion() {
+        guard canPause, !isPaused, elapsed - motionStartedAt > 15 else { return }
+        if elapsed - (live?.streams[.deviceMotion]?.lastTime ?? 0) > 15 {
+            motion.stop()
+            startMotion?()
+        }
     }
 
     private func logBattery() {
