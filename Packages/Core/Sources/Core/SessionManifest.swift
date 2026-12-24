@@ -10,6 +10,8 @@ public struct SessionManifest: Codable, Equatable, Sendable, Identifiable {
     public var batteryStart: Double?
     public var batteryEnd: Double?
     public var markers: [Marker] = []
+    /// Pauses (snow). nil in older sessions.
+    public var pauses: [SessionPause]?
     /// Custom session type used, nil for built-in activities.
     public var sessionType: SessionTypeRef?
     /// Field corners set before the session (football).
@@ -43,6 +45,23 @@ public struct SessionManifest: Codable, Equatable, Sendable, Identifiable {
         guard let start = batteryStart, let end = batteryEnd,
               let duration, duration > 60 else { return nil }
         return (start - end) * 100 / (duration / 3600)
+    }
+}
+
+/// Part of a session where motion and GPS were off. Times are seconds since session start.
+public struct SessionPause: Codable, Equatable, Sendable {
+    public var start: Double
+    /// nil while the pause is running.
+    public var end: Double?
+    /// Started by lift detection, not by hand.
+    public var automatic: Bool
+    public var resumedByUser = false
+
+    public init(start: Double, end: Double? = nil, automatic: Bool, resumedByUser: Bool = false) {
+        self.start = start
+        self.end = end
+        self.automatic = automatic
+        self.resumedByUser = resumedByUser
     }
 }
 

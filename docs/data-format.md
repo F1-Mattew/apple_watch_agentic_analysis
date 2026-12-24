@@ -17,6 +17,10 @@ One folder per session on the watch, in `Application Support/Sessions`:
 Each marker has a `time` (seconds since session start) and an optional `label`,
 the note typed or dictated with **Annotate**.
 
+Snow sessions also have `pauses`: `start` and `end` in seconds, `automatic` (a lift
+was detected) and `resumedByUser`. Motion and GPS are off during a pause;
+barometer and heart rate keep recording.
+
 ## Chunk file (.bin), little endian
 
 | Bytes | Field |

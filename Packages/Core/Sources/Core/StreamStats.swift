@@ -17,11 +17,11 @@ public struct StreamStats: Codable, Equatable, Sendable {
         return Double(sampleCount - 1) / (last - first)
     }
 
-    mutating func add(time: Double, gapThreshold: Double?) {
+    mutating func add(time: Double, gapThreshold: Double?, afterPause: Bool = false) {
         if let last = lastTime {
             let gap = time - last
-            maxGap = Swift.max(maxGap, gap)
-            if let gapThreshold, gap > gapThreshold { gapCount += 1 }
+            if !afterPause { maxGap = Swift.max(maxGap, gap) }
+            if !afterPause, let gapThreshold, gap > gapThreshold { gapCount += 1 }
         } else {
             firstTime = time
         }

@@ -35,7 +35,7 @@ struct LiveSettingsView: View {
     }
 
     private var available: [LiveField] {
-        LiveField.allCases.filter { type.gps || !$0.needsGPS }
+        LiveField.allCases.filter { (type.gps || !$0.needsGPS) && (type.base == .snow || !$0.snowOnly) }
     }
 
     var body: some View {

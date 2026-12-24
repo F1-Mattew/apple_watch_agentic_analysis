@@ -47,6 +47,7 @@ data, same result. The agent (M4) writes specs; it never computes numbers itself
 | max, mean | series or events → number / groups | group_by |
 | zones | series → groups | bounds, labels, measure |
 | workload | → number | |
+| snow_runs | baro.alt + GPS → number / groups | measure, group_by ("run") |
 | heatmap | → grid | rows, cols |
 
 `group_by: "segment"` gives one value per segment set by a split step.

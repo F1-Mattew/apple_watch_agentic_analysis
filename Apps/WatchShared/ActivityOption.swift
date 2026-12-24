@@ -5,12 +5,14 @@ import Core
 enum ActivityOption: String, AppEnum {
     case football
     case basketball
+    case snow
     case free
 
     static let typeDisplayRepresentation: TypeDisplayRepresentation = "Activity"
     static let caseDisplayRepresentations: [ActivityOption: DisplayRepresentation] = [
         .football: "Football",
         .basketball: "Basketball",
+        .snow: "Snowboard",
         .free: "Free session",
     ]
 

@@ -123,6 +123,7 @@ struct ChatView: View {
         switch activity {
         case .football: ["How many sprints above 25 km/h?", "Distance in each half?"]
         case .basketball: ["How many jumps above 40 cm?", "Time in each heart rate zone?"]
+        case .snow: ["Which run was the fastest?", "What was my average heart rate while riding?"]
         case .free: ["What was my average heart rate?", "How long was I above 150 bpm?"]
         }
     }

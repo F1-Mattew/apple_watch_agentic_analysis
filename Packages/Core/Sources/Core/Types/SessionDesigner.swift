@@ -8,11 +8,11 @@ public enum SessionDesigner {
     public static let symbols = [
         "figure.run", "soccerball", "basketball", "tennisball", "figure.outdoor.cycle",
         "figure.pool.swim", "figure.strengthtraining.traditional", "figure.boxing", "figure.hiking",
-        "figure.yoga", "figure.dance", "figure.climbing", "figure.mixed.cardio",
+        "figure.yoga", "figure.dance", "figure.climbing", "figure.snowboarding", "figure.skiing.downhill", "figure.mixed.cardio",
     ]
 
     public static let systemPrompt: String = {
-        let live = LiveField.allCases.map { "- \($0.rawValue): \($0.title)\($0.needsGPS ? " (needs GPS)" : "")" }.joined(separator: "\n")
+        let live = LiveField.allCases.map { "- \($0.rawValue): \($0.title)\($0.needsGPS ? " (needs GPS)" : "")\($0.snowOnly ? " (snow only)" : "")" }.joined(separator: "\n")
         let modes = CaptureMode.allCases.map { "- \($0.rawValue): \($0.title)" }.joined(separator: "\n")
         return """
         You help an amateur athlete set up a new kind of session for their Apple Watch Series 8.
@@ -29,7 +29,7 @@ public enum SessionDesigner {
         - Propose 3 to 8 cards that answer what the user wants to analyze. Name thresholds in titles.
         - If the sport or the goal is unclear, ask one short question instead of calling the tool.
 
-        Base activities: football, basketball, free (anything else).
+        Base activities: football, basketball, snow (snowboard, ski: finds runs and pauses on lifts), free (anything else).
 
         Capture modes:
         \(modes)
@@ -93,6 +93,7 @@ public enum SessionDesigner {
         if p.live_fields.isEmpty { problems.append("pick at least one live value") }
         if p.live_fields.count > LiveSettingsLimit.maxFields { problems.append("at most \(LiveSettingsLimit.maxFields) live values") }
         if !p.gps, let bad = p.live_fields.first(where: \.needsGPS) { problems.append("\(bad.rawValue) needs GPS") }
+        if p.base != .snow, let bad = p.live_fields.first(where: \.snowOnly) { problems.append("\(bad.rawValue) is for snow only") }
         if p.cards.isEmpty { problems.append("add at least one card") }
 
         let data = SampleSession.make(activity: p.base, gps: p.gps)

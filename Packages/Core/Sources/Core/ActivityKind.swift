@@ -1,13 +1,15 @@
-/// The three MVP activities.
+/// Built-in activities.
 public enum ActivityKind: String, CaseIterable, Codable, Sendable {
     case football
     case basketball
+    case snow
     case free
 
     public var title: String {
         switch self {
         case .football: "Football"
         case .basketball: "Basketball"
+        case .snow: "Snowboard"
         case .free: "Free session"
         }
     }
@@ -16,12 +18,18 @@ public enum ActivityKind: String, CaseIterable, Codable, Sendable {
         switch self {
         case .football: "soccerball"
         case .basketball: "basketball"
+        case .snow: "figure.snowboarding"
         case .free: "figure.mixed.cardio"
         }
     }
 
     public var defaultMode: CaptureMode {
-        self == .basketball ? .maximum : .balanced
+        switch self {
+        case .basketball: .maximum
+        // A whole day outside: small files and low battery use.
+        case .snow: .economy
+        case .football, .free: .balanced
+        }
     }
 
     /// Indoor sports skip GPS.
@@ -44,7 +52,8 @@ public struct RecordingPlan: Codable, Equatable, Sendable {
         self.mode = mode
         self.rates = capabilities.rates(for: mode)
         self.gps = activity.usesGPS && capabilities.hasGPS
-        self.barometer = mode.usesBarometer && capabilities.hasBarometer
+        // Snow needs the barometer to find runs and lifts.
+        self.barometer = (mode.usesBarometer || activity == .snow) && capabilities.hasBarometer
         self.compass = mode.usesCompass && activity.usesGPS
     }
 

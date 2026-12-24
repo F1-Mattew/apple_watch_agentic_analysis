@@ -168,6 +168,38 @@ public enum Catalog {
             ctx.value = .number(load / max(ctx.data.duration / 60, 1))
         },
 
+        Primitive(id: "snow_runs", version: 1,
+                  summary: "Snowboard or ski runs, found from the barometer. Lifts and pauses are left out. Needs baro.alt.",
+                  params: ["measure": "count (default), drop (m), top_speed (m/s), duration (s), distance (m), jumps, best_air (s), or time_split (seconds riding and not riding)",
+                           "group_by": "\"run\" for one value per run (optional)"]) { ctx, p in
+            let measure = p.text("measure") ?? "count"
+            let jumps = measure == "jumps" || measure == "best_air"
+            let runs = try SnowTracker.runs(in: ctx.data, withJumps: jumps)
+            let value: (SnowRun) -> Double
+            switch measure {
+            case "count": value = { _ in 1 }
+            case "drop": value = { $0.drop }
+            case "top_speed": value = { $0.topSpeed }
+            case "duration", "time_split": value = { $0.duration }
+            case "distance": value = { $0.distance }
+            case "jumps": value = { Double($0.jumps) }
+            case "best_air": value = { $0.bestAir }
+            default: throw AnalysisEngine.EngineError.missingParam(primitive: "snow_runs", name: "measure")
+            }
+            let values = runs.map(value)
+            let total = values.reduce(0, +)
+            if measure == "time_split" {
+                ctx.value = .groups([Group(label: "Riding", value: total),
+                                     Group(label: "Lifts and breaks", value: max(ctx.data.duration - total, 0))])
+            } else if p.text("group_by") == "run" {
+                ctx.value = .groups(values.enumerated().map { Group(label: "Run \($0 + 1)", value: $1) })
+            } else if measure == "top_speed" || measure == "best_air" {
+                ctx.value = .number(values.max() ?? 0)
+            } else {
+                ctx.value = .number(total)
+            }
+        },
+
         Primitive(id: "heatmap", version: 1,
                   summary: "Time spent in each cell of the field, from GPS. Uses the field calibration if set.",
                   params: ["rows": "Cells across the width (default 8)",
